@@ -1,0 +1,33 @@
+// Gradle init script: rewrite the (blocked) maven.neoforged.net repository URLs
+// to the reachable mirror neoforged.forgecdn.net. Pass with --init-script.
+//
+// MDG hardcodes maven.neoforged.net for its "NeoForged Releases" and "Mojang Meta"
+// repositories (added at the front via sortFirst). Mirror them instead.
+// Use with build.cmd (recommended for mainland-China networks).
+
+gradle.settingsEvaluated { settings ->
+    def rh = settings.dependencyResolutionManagement.repositories
+    rh.all { repo ->
+        if (repo instanceof org.gradle.api.artifacts.repositories.MavenArtifactRepository) {
+            def url = repo.url.toString()
+            if (url.contains('maven.neoforged.net')) {
+                def n = url.replace('maven.neoforged.net', 'neoforged.forgecdn.net')
+                println "[mirror-init] settings repo: ${url} -> ${n}"
+                repo.setUrl(n)
+            }
+        }
+    }
+}
+
+gradle.beforeProject { project ->
+    project.repositories.all { repo ->
+        if (repo instanceof org.gradle.api.artifacts.repositories.MavenArtifactRepository) {
+            def url = repo.url.toString()
+            if (url.contains('maven.neoforged.net')) {
+                def n = url.replace('maven.neoforged.net', 'neoforged.forgecdn.net')
+                println "[mirror-init] project repo: ${url} -> ${n}"
+                repo.setUrl(n)
+            }
+        }
+    }
+}
