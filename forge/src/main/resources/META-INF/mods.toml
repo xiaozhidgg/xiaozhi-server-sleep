@@ -1,0 +1,28 @@
+modLoader="javafml"
+loaderVersion="[0,)"
+license="MIT"
+
+[[mods]]
+modId="xiaozhiserversleep"
+version="${version}"
+displayName="XiaoZhi ServerSleep"
+displayTest="IGNORE_ALL_VERSION"
+authors="xiaozhi"
+description='''Configurable sleep-to-skip-night for Forge servers.'''
+
+[[dependencies.xiaozhiserversleep]]
+    modId="forge"
+    mandatory=true
+    versionRange="[52,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.xiaozhiserversleep]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.21.1]"
+    ordering="NONE"
+    side="BOTH"
+
+[[mixins]]
+config="xiaozhiserversleep.mixins.json"

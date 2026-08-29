@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "xiaozhiserversleep",
+  "version": "${version}",
+  "name": "XiaoZhi ServerSleep",
+  "description": "Configurable sleep-to-skip-night for Fabric servers.",
+  "authors": ["xiaozhi"],
+  "license": "MIT",
+  "icon": "assets/xiaozhiserversleep/icon.png",
+  "environment": "server",
+  "entrypoints": {
+    "main": ["com.xiaozhiserversleep.ServerSleepMod"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "fabric-api": "*",
+    "minecraft": "~1.21.1",
+    "java": ">=21"
+  },
+  "mixins": ["serversleep.mixins.json"]
+}
