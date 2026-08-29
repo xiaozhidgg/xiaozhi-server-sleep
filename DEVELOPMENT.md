@@ -1,23 +1,21 @@
 # ServerSleep 开发者文档
 
-本文件面向想维护、修改或重新构建本 mod 的开发者。记录了：技术栈、目录结构、构建方式、功能实现架构，以及**开发过程中踩到的坑与注意事项**（第 7 节是重点，很多是在特定环境下才出现的，但 API/逻辑类的坑对任何 NeoForge 1.21.1 开发都通用）。
+本文件面向想维护、修改或重新构建本 mod 的开发者。记录了：技术栈、目录结构、构建方式、功能实现架构，以及**开发过程中踩到的坑与注意事项**（第 7 节是重点，很多是在特定环境下才出现的，但 API/逻辑类的坑对任何 1.21.1 三平台开发都通用）。
 
 ---
 
 ## 1. 概览与技术栈
 
-| 项 | 值 |
-|----|----|
-| Mod ID | `xiaozhiserversleep` |
-| 显示名 | XiaoZhi ServerSleep |
-| 目标 | NeoForge **1.21.1** |
-| NeoForge | `21.1.249` |
-| Java | **21**（Zulu 21） |
-| 构建插件 | ModDevGradle（`net.neoforged.moddev` `2.0.144`） |
-| Gradle | `8.12`（wrapper，distributionUrl 已指向腾讯镜像） |
-| 类型 | 纯服务端逻辑（Mixin + 事件 + 服务端配置） |
+**三个平台版本**（MC **1.21.1**，Mod ID `xiaozhiserversleep`，纯服务端）：
 
-功能：可配置睡觉比例（仅 10 的倍数，默认 50%），两种跳过方式（`instant` 直接跳到早晨 / `accelerate` 加速时间到早晨，倍速可调默认 10），只统计主世界非观察者玩家，指令改动持久化到 `xiaozhiserversleep-server.toml`。
+| 平台 | 目录 | 构建插件 | 映射 | 构建 Gradle | 关键前置 |
+|------|------|----------|------|------|------|
+| **NeoForge** | 仓库根目录 | ModDevGradle `2.0.144` | 官方(mojmap) | `8.12` | Java 21 |
+| **Fabric** | `fabric/` | fabric-loom `1.11.8` | 官方(mojmap) | `8.14` | Java 21 |
+| **Forge** | `forge/` | ForgeGradle `7.0.3` | 官方(mojmap) | `9.3.1` | Java 21 + **构建工具需 Java 25** |
+
+- **关键点**：三个平台都用了 **Mojang 官方(mojmap)映射**，因此**核心逻辑代码完全一致**，只需按各平台改「入口类 + 配置类 + Mixin 声明 + 构建脚本」。
+- 显示名：`XiaoZhi ServerSleep`；类型：纯服务端逻辑（Mixin + 事件 + 服务端配置）。
 
 ### 1.1 命名规范（重要）
 
@@ -25,17 +23,17 @@
 
 - **Mod ID**：`xiaozhiserversleep`（author 前缀 `xiaozhi` + 功能名 `serversleep`）
 - **显示名（displayName）**：`XiaoZhi ServerSleep`
-- **jar 文件名格式**：`<modid>-<mod版本>-neoforge-<游戏版本>.jar`
-  - 例：`xiaozhiserversleep-1.1.0-neoforge-1.21.1.jar`
-- **配置文件**：`config/xiaozhiserversleep-server.toml`（由 mod id 自动派生）
+- **jar 文件名格式**：`<modid>-<mod版本>-<loader>-<游戏版本>.jar`
+  - 例：`xiaozhiserversleep-1.1.0-neoforge-1.21.1.jar`、`...-fabric-1.21.1.jar`、`...-forge-1.21.1.jar`
+- **配置文件**：NeoForge/Forge 用 `config/xiaozhiserversleep-server.toml`；Fabric 用 `config/xiaozhiserversleep-server.properties`
 - **指令**：`/sleep`（与 mod id 无关，保持简洁）
 
 配置位置（改名称/版本只需改这一处，其余自动同步）：
-- **唯一来源：`gradle.properties` 的 `mod_id`、`mod_version`、`minecraft_version`**
-- `build.gradle`：`version = "${mod_version}-neoforge-${minecraft_version}"`、`base { archivesName = mod_id }`、`processResources` 会把这些值填进 `neoforge.mods.toml`
-- `src/main/resources/META-INF/neoforge.mods.toml`：`modId`/`version` 已用 `${mod_id}` / `${mod_version}` 占位符，构建时自动填充
+- **唯一来源：各平台 `gradle.properties` 的 `mod_id`、`mod_version`、`minecraft_version`**
+- 各平台 `build.gradle`：`version = "${mod_version}-<loader>-${minecraft_version}"` + `base { archivesName = mod_id }`
+- 各平台 mod 元数据里的 `version` 用 `${version}` 占位符，构建时自动填充
 
-> **改版本号**：把 `gradle.properties` 的 `mod_version` 改成新版本即可，jar 文件名和 `neoforge.mods.toml` 里的 `version` **都会自动变成新版本号**（无需再手动改成两处）。例如 `mod_version=1.0.1` → 产物自动为 `xiaozhiserversleep-1.0.1-neoforge-1.21.1.jar`，且 mod 内版本也为 `1.0.1`。
+> **改版本号**：把各平台 `gradle.properties` 的 `mod_version` 改成新版本，jar 文件名和 mod 内 `version` 都会自动变（无需手动改多处）。例如 `mod_version=1.1.1` → 各平台产物自动为 `xiaozhiserversleep-1.1.1-<loader>-1.21.1.jar`。
 
 ---
 
@@ -66,6 +64,11 @@ xiaozhi server sleep/
       ├─ serversleep.mixins.json
       └─ pack.mcmeta
 ```
+
+> 上图是**根目录（NeoForge 版）**的结构。同级还有两个独立子项目，结构与它类似：
+> - `fabric/`：Fabric 1.21.1 版（`fabric.mod.json` 入口、`serversleep.mixins.json`、简单 Properties 配置，Loom `1.11.8` + Gradle `8.14`）。
+> - `forge/`：Forge 1.21.1 版（`META-INF/mods.toml` 入口、`xiaozhiserversleep.mixins.json`、ForgeConfigSpec 配置，ForgeGradle `7.0.3` + Gradle `9.3.1`）。
+> 三个子项目各自有**独立 gradlew**；**核心逻辑类（`ServerSleepManager` / `ServerLevelMixin` / `SleepCommands` / `SkipMode`）完全相同**，仅入口类、配置类、mod 元数据、构建脚本不同。
 
 ---
 
@@ -112,19 +115,36 @@ xiaozhi server sleep/
 
 ---
 
-## 4. 构建命令
+## 4. 构建命令（按平台）
 
+**NeoForge（根目录）**
 ```bash
-# 普通网络（能直连官方仓库）
+# 一般网络
 gradlew build
-
-# 国内网络（官方 maven.neoforged.net 被墙）
+# 受限网络（含国内）：官方 maven.neoforged.net 被墙，用镜像
 gradlew --init-script gradle\neoforged-mirror.init.gradle build
-
-# Windows 双击 build.cmd（已内置镜像参数）
+# Windows 一键：双击 build.cmd（已内置镜像参数）
 ```
+产物：`build/libs/xiaozhiserversleep-1.1.0-neoforge-1.21.1.jar`
 
-产物：`build/libs/xiaozhiserversleep-1.1.0-neoforge-1.21.1.jar`（放入服务端 `mods/` 即可）。
+**Fabric（`fabric/`，Gradle 8.14 + Loom 1.11.8）**
+```bash
+cd fabric
+gradlew build          # 或 ./gradlew build
+```
+产物：`fabric/build/libs/xiaozhiserversleep-1.1.0-fabric-1.21.1.jar`
+- 运行需安装 `fabric-loader` + `fabric-api`。
+
+**Forge（`forge/`，Gradle 9.3.1 + ForgeGradle 7.0.3）**
+```bash
+cd forge
+gradlew build
+```
+产物：`forge/build/libs/xiaozhiserversleep-1.1.0-forge-1.21.1.jar`
+- 运行需安装 `forge` + `minecraft`。
+- **构建前置**：ForgeGradle 7 的 mavenizer 工具要求 **Java 25**（游戏运行时是 Java 21）。本机若无 Java 25，请安装 JDK 25 并在 `gradle.properties` 的 `org.gradle.java.installations.paths` 指向它。
+
+> 各平台 wrapper 的 `distributionUrl` 已指向国内可达的 Gradle 镜像（腾讯），可直接 `gradlew build`。
 
 ---
 
@@ -203,6 +223,23 @@ public boolean isSleepingLongEnough() { return this.isSleeping() && this.sleepCo
 - 我的 `ServerSleepManager` 统计睡觉人数时用 `p.isSleepingLongEnough()`（而非 `isSleeping()`），所以**两种模式都会等玩家闭眼后才跳过**，行为与原版一致。
 - 教训：一开始我用 `isSleeping()`（一躺即 true）导致「一上床就立刻跳过」，与玩家预期不符 —— 已在开发中修正。
 
+### 6.5 各平台差异（多平台移植）
+
+因为三平台都用**官方(mojmap)映射**，核心逻辑（`ServerSleepManager` / `ServerLevelMixin` / `SleepCommands` / `SkipMode`）**完全一致**，无需改动。差异集中在四类文件：
+
+| 差异点 | NeoForge（根） | Fabric（`fabric/`） | Forge（`forge/`） |
+|--------|------|------|------|
+| 入口类 | `@Mod(IEventBus, ModContainer)` | `ModInitializer.onInitialize()` | `@Mod(FMLJavaModLoadingContext)` |
+| 指令注册 | `RegisterCommandsEvent`（NeoForge game bus） | `CommandRegistrationCallback.EVENT`（fabric-command-api-v2） | `RegisterCommandsEvent`（Forge `MinecraftForge.EVENT_BUS`） |
+| 配置 | `ModConfigSpec`（.toml）+ `getLoadedConfig().save()` | 简单 `Properties`（.properties）+ `Files` 读写 | `ForgeConfigSpec`（.toml）+ `ModConfig.save()` |
+| 配置取回 | 订阅 `ModConfigEvent.Loading` 拿 `ModConfig` | 静态字段 + `load()/save()` | 订阅 `ModConfigEvent` 拿 `ModConfig` |
+| Mixin 声明 | `neoforge.mods.toml` `[[mixins]]` | `fabric.mod.json` `"mixins"` | `mods.toml` `[[mixins]]` |
+| Mixin refmap | 不需要（mojmap 运行时） | **需要**（Loom 自动生成 `xiaozhiserversleep-refmap.json`） | 不需要（mojmap 运行时） |
+| mod 元数据 | `neoforge.mods.toml` | `fabric.mod.json` | `META-INF/mods.toml` |
+| 客户端适配 | `displayTest=IGNORE_ALL_VERSION`（服务端友好） | `"environment":"server"` | `displayTest=IGNORE_ALL_VERSION` |
+
+核心逻辑文件在三个项目里同名同内容，改功能时**只需改核心类 + 三个入口/配置类**即可同步三平台。
+
 ---
 
 ## 7. 开发中遇到的坑与注意事项（重点）
@@ -273,6 +310,22 @@ public boolean isSleepingLongEnough() { return this.isSleeping() && this.sleepCo
 19. **别把构建产物、运行目录、本地工具放进 Git**：`.gitignore` 已忽略 `build/`、`run/`、`.gradle/`、`.tools/`、IDE 目录。
 
 20. **`raw.githubusercontent.com` 也不稳定**（取 MDK 模板/源码常失败）。核对 MC 方法签名/源码，`raw` 不可靠；改用 MDG 反编译出的 `build/moddev/artifacts/neoforge-21.1.249-sources.jar` / `neoforge-21.1.249.jar`（用 `javap` / `jar xf` 提取 `ServerLevel`、`SleepStatus`、`ServerPlayer`）。
+
+### 7.4 多平台移植 / 工具链（这次的坑）
+
+21. **Loom 版本和 Gradle 强绑定**：Fabric Loom `1.11.8` 要求 **Gradle ≥8.14**，而 Neoforge（MDG）用 8.12。所以**每个平台用各自的 Gradle**（Fabric 8.14 / Forge 9.3.1 / NeoForge 8.12），别共用同一个 wrapper。各平台目录放了独立 `gradlew`，`distributionUrl` 指向腾讯镜像。
+
+22. **ForgeGradle 7 的构建工具要求 Java 25**：Forge 1.21.1 的官方 MDK 用 FG `[7.0.3,8)`，其内部 `mavenizer` 需要 **Java 25**（但游戏运行时是 Java 21）。本机若只有 Java 21，会报 `Cannot find a Java installation matching: {languageVersion=25,...}`。需要装 JDK 25，并在 `gradle.properties` 设 `org.gradle.java.installations.paths` 指向它，且 `org.gradle.java.installations.auto-download=false`。
+
+23. **别让 Gradle 的 foojay 工具链自动下载 JDK**：默认 foojay 探测找不到本机 JDK 时，会去 **github.com 下载 JDK**（本环境被墙、超时）。解决：禁用自动下载 + 用 `installations.paths` 指明本机 JDK（for 各平台）。Forge 甚至可以不用 `java.toolchain`，改 `sourceCompatibility/targetCompatibility=21` 直接用运行 JDK（但 FG7 内部仍要 Java 25 跑 mavenizer，所以 Forge 还是得装 25）。
+
+24. **Fabric 用 `loom.officialMojangMappings()` 复用 mojmap 代码**：Fabric 默认用 Yarn 映射，类名方法名与 NeoForge(mojmap) 不同。改用 `mappings loom.officialMojangMappings()` 后，核心代码可与 NeoForge 完全复用；Loom 会自动生成 **mixin refmap**（mojmap→intermediary），Fabric 运行时用 intermediary，所以 **Fabric 的 mixin 必须带 refmap**（NeoForge/Forge 运行时是 mojmap，不需要 refmap）。
+
+25. **Forge 的 mixin 配置方式**：Forge 1.21 用 `META-INF/mods.toml` 的 `[[mixins]] config = "xxx.mixins.json"` 声明 mixin（与 NeoForge 的 `neoforge.mods.toml` 类似）。**这一点我未做运行时验证**，如你在 Forge 服务器实测跳跃拦截不生效，可能需要换成 Forge 的另一套 mixin 声明方式（或 MixinExtras / accessor），到时再调。
+
+26. **Fabric 没有 `ModConfigSpec`**：Fabric 用简单的 `Properties` 配置文件（`config/xiaozhiserversleep-server.properties`），读写靠 `Files`/`Properties`；因此三平台的配置**格式不同**（TOML vs Properties），需分别维护但值（sleepPercentage/skipMode/accelerateSpeed）一致。
+
+27. **三平台指令/配置事件类名不同**：入口类构造参数不同（NeoForge `IEventBus+ModContainer`，Fabric `ModInitializer`，Forge `FMLJavaModLoadingContext`）；配置事件也不同（NeoForge `ModConfigEvent.Loading`，Forge `ModConfigEvent`）。移植时这几个类按各平台 API 单独写即可。
 
 ---
 
