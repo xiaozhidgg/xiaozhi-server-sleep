@@ -32,13 +32,14 @@
 
 ---
 
-## 三个版本（jar 命名 `<modid>-<版本>-<loader>-<MC版本>.jar`）
+## 四个版本（jar 命名 `<modid>-<版本>-<loader>-<MC版本>.jar`）
 
-| 平台 | 目录 | 产物 | 配置文件 |
-|---|---|---|---|
-| **NeoForge** | 仓库根目录 | `build/libs/xiaozhiserversleep-1.1.1-neoforge-1.21.1.jar` | `config/xiaozhiserversleep-server.toml` |
-| **Fabric** | `fabric/` | `fabric/build/libs/xiaozhiserversleep-1.1.1-fabric-1.21.1.jar` | `config/xiaozhiserversleep-server.properties` |
-| **Forge** | `forge/` | `forge/build/libs/xiaozhiserversleep-1.1.1-forge-1.21.1.jar` | `config/xiaozhiserversleep-server.toml` |
+| 平台 | MC | 目录 | 产物 | 配置文件 |
+|---|---|---|---|---|
+| **NeoForge** | 1.21.1 | 仓库根目录 | `build/libs/xiaozhiserversleep-1.1.1-neoforge-1.21.1.jar` | `config/xiaozhiserversleep-server.toml` |
+| **Fabric** | 1.21.1 | `fabric/` | `fabric/build/libs/xiaozhiserversleep-1.1.1-fabric-1.21.1.jar` | `config/xiaozhiserversleep-server.properties` |
+| **Forge** | 1.21.1 | `forge/` | `forge/build/libs/xiaozhiserversleep-1.1.1-forge-1.21.1.jar` | `config/xiaozhiserversleep-server.toml` |
+| **Forge** | 1.20.1 | `forge1201/` | `forge1201/build/libs/xiaozhiserversleep-1.1.1-forge-1.20.1.jar` | `config/xiaozhiserversleep-server.toml` |
 
 > 想要上手最快：直接拿对应平台的 jar 放进服务器 `mods/` 即可。
 
@@ -46,7 +47,7 @@
 
 ## 构建与安装
 
-公共前置：**Java 21**。三个平台的项目各自携带独立 Gradle wrapper，无需手动安装 Gradle。
+公共前置：1.21.1 的三个平台需要 **Java 21**；1.20.1 的 Forge 版需要 **Java 17**（编译与运行）。各平台项目各自携带独立 Gradle wrapper，无需手动安装 Gradle。
 
 ### NeoForge（仓库根目录）
 ```bash
@@ -71,6 +72,15 @@ gradlew build            # 使用 Gradle 9.3.1 + ForgeGradle
 产物：`forge/build/libs/xiaozhiserversleep-1.1.1-forge-1.21.1.jar` → 放入服务器 `mods/`。
 - 注意：ForgeGradle 7 的构建工具需要 **Java 25**（尽管游戏运行时是 Java 21）。若提示找不到 Java 25，请安装 JDK 25 或让 Gradle 能找到它。
 - 依赖：`forge` + `minecraft`（须装在服务器）。
+
+### Forge 1.20.1（`forge1201/` 目录）
+```bash
+cd forge1201
+../.tools/gradle-8.14/gradle-8.14/bin/gradle build   # 或用本机 Gradle 8.14+（FG 6.0.54）
+```
+产物：`forge1201/build/libs/xiaozhiserversleep-1.1.1-forge-1.20.1.jar` → 放入服务器 `mods/`。
+- 依赖：Forge **1.20.1-47.x**（`mods.toml` 里声明 `loaderVersion="[47,)"`）。
+- 与 1.21.1 版的关键差异：1.20.1 运行时是 SRG 成员名，所以 jar 里**必须带 refmap**（`xiaozhiserversleep.refmap.json`，由 `xiaozhiserversleep.mixins.json` 的 `refmap` 字段引用）；ForgeGradle 6 会额外跑一次 reobf 把类名/描述符映射到 SRG。缺 refmap 的包在 1.20.1 上会静默不生效。
 
 > 各平台 wrapper 的 `distributionUrl` 已指向国内可达的 Gradle 镜像，方便一键构建。
 

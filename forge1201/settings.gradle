@@ -1,0 +1,10 @@
+pluginManagement {
+    repositories {
+        // Only ForgeGradle's own maven: plugins.gradle.org is unreachable here and
+        // makes dynamic-version resolution hang for minutes.
+        maven { name = 'forge'; url = 'https://maven.minecraftforge.net/' }
+        mavenCentral()
+    }
+}
+
+rootProject.name = 'xiaozhiserversleep-forge1201'

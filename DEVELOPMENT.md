@@ -68,7 +68,8 @@ xiaozhi server sleep/
 > 上图是**根目录（NeoForge 版）**的结构。同级还有两个独立子项目，结构与它类似：
 > - `fabric/`：Fabric 1.21.1 版（`fabric.mod.json` 入口、`serversleep.mixins.json`、简单 Properties 配置，Loom `1.11.8` + Gradle `8.14`）。
 > - `forge/`：Forge 1.21.1 版（`META-INF/mods.toml` 入口、`xiaozhiserversleep.mixins.json`、ForgeConfigSpec 配置，ForgeGradle `7.0.3` + Gradle `9.3.1`）。
-> 三个子项目各自有**独立 gradlew**；**核心逻辑类（`ServerSleepManager` / `ServerLevelMixin` / `SleepCommands` / `SkipMode`）完全相同**，仅入口类、配置类、mod 元数据、构建脚本不同。
+> - `forge1201/`：Forge **1.20.1** 版（同样的 `mods.toml` / `xiaozhiserversleep.mixins.json` / ForgeConfigSpec，ForgeGradle `6.0.54` + Gradle `8.14` + reobf；**额外带 `xiaozhiserversleep.refmap.json`**）。
+> 四个子项目各自有**独立 gradlew**；**核心逻辑类（`ServerSleepManager` / `ServerLevelMixin` / `SleepCommands` / `SkipMode`）完全相同**，仅入口类、配置类、mod 元数据、构建脚本不同。
 
 ---
 
@@ -145,6 +146,19 @@ cd forge && export PATH="$(cd ../.tools/jdk-25/jdk-25.0.4.1+1/bin && pwd):$PATH"
 - 运行需安装 `forge` + `minecraft`。
 - **构建前置**：ForgeGradle 7 的 mavenizer 工具要求 **Java 25**（游戏运行时是 Java 21）。本机若无 Java 25，请安装 JDK 25 并在 `gradle.properties` 的 `org.gradle.java.installations.paths` 指向它。
 - 首次构建要 mavenize Forge（下载 + 反编译），**约 7 分钟**，之后有缓存。
+
+**Forge 1.20.1（`forge1201/`，Gradle 8.14 + ForgeGradle 6.0.54）**
+```bash
+cd forge1201 && ../.tools/gradle-8.14/gradle-8.14/bin/gradle build --no-daemon --console=plain
+```
+产物：`forge1201/build/libs/xiaozhiserversleep-1.1.1-forge-1.20.1.jar`
+- 编译用 **JDK 21** 跑 Gradle，但 `sourceCompatibility/targetCompatibility = 17`（1.20.1 运行时是 Java 17）；本机没有 JDK 17 也能构建。
+- **FG6 与 FG7 的三处硬差异**（移植时最容易踩）：
+  1. **必须 reobf**：1.20.1 运行时是 SRG 成员名（类名仍是 mojmap）。FG6 的 `reobfJar` 会自动跑，jar 里 `ServerLevelMixin` 的注解字符串**仍是 named**，不会被改写。
+  2. **必须自带 refmap**：FG6 不生成 refmap，也不会给 dev run 自动加 `mixin.env.remapRefMap`（jar 里搜不到该字符串）。所以 `src/main/resources/xiaozhiserversleep.refmap.json` 是手写的，并由 `xiaozhiserversleep.mixins.json` 的 `"refmap"` 字段引用；**漏了它 mod 在 1.20.1 上会静默不生效**。
+  3. **`runs` 语法**：FG6 不接受 `runs { configureEach { workingDir = ... } }`（`MissingPropertyException: workingDir` + `Could not create domain object 'client'`），要用命名的 `client {}` / `server {}` 块 + `workingDirectory project.file('run')`。
+- `pluginManagement` 只留 `maven.minecraftforge.net` + `mavenCentral`，FG 版本写死 `6.0.54`；写成动态区间 `[6.0,6.2)` 会去 plugins.gradle.org 解析而卡死 10 分钟以上（该域在本机是 404/不可达）。
+- 首次构建约 48 秒（decompile + mcp 映射生成），产物 17.7 KB。
 
 > 各平台 wrapper 的 `distributionUrl` 已指向国内可达的 Gradle 镜像（腾讯），但在本机实测 **wrapper 下载会拿到损坏的 zip**（`zip END header not found`），因此 fabric/forge 直接用 `.tools/` 里的 Gradle 发行版；根目录的 NeoForge wrapper 正常。
 
@@ -265,6 +279,42 @@ public boolean isSleepingLongEnough() { return this.isSleeping() && this.sleepCo
 
 核心逻辑文件在三个项目里同名同内容，改功能时**只需改核心类 + 三个入口/配置类**即可同步三平台。
 
+### 6.6 Forge 1.20.1 的额外差异（`forge1201/`）
+
+0. **（最容易死人的一条）mixin 配置必须挂在 jar 的 MANIFEST 上**，`META-INF/mods.toml` 里写 `[[mixins]] config="..."` 在 Forge 上**不生效**：
+
+   ```groovy
+   jar {
+       manifest {
+           attributes(['MixinConfigs': 'xiaozhiserversleep.mixins.json'])
+       }
+   }
+   ```
+
+   现象是**静默失效**：服务器照常启动、日志里一个 mixin 字都没有、mod 配置也正常生成，只是睡觉逻辑完全没接管。我一开始只写了 `mods.toml` 的 `[[mixins]]`，jar 能装能跑，实际一点作用都没有。
+   验证方法（负向对照，比「看没报错」可靠得多）：把 refmap 里 `tick` 的 SRG 名临时改成 `m_999999_` 再打一个包塞进 `mods/`——**必须**崩在
+   `Critical injection failure: @Redirect annotation on serversleep$enoughSleeping could not find any targets matching 'Lnet/minecraft/server/level/ServerLevel;m_999999_(...)...' ... Using refmap xiaozhiserversleep.refmap.json`。
+   只有崩了，才说明「配置被发现 + refmap 被用上」；不崩就是没应用。
+
+   补充证据：把 Forge 1.20.1 服务端 `libraries/` 下所有 jar 掏出来 grep，除 `mixin-0.8.5.jar` 外没有任何类出现 `MixinConfigs` / `mixins` 字样——`mods.toml` 的 `[[mixins]]` 从来不是 Forge 的能力（那是 NeoForge 的）。
+
+1.20.1 的**类名是 mojmap、成员名是 SRG**，所以核心 Java 源码可以原样复用，但 jar 必须带 refmap。要在 1.20.1 上新增/修改注入点时，照下表查 SRG（权威来源是构建产物 `forge1201/build/createMcpToSrg/output.tsrg`，格式是 tsrg2，左列 named、右列 srg）：
+
+| named | SRG |
+|---|---|
+| `ServerLevel#tick(Ljava/util/function/BooleanSupplier;)V` | `m_8793_` |
+| `ServerLevel#announceSleepStatus()V` | `m_143315_` |
+| `ServerLevel#setDayTime(J)V` | `m_8615_` |
+| `SleepStatus#areEnoughSleeping(I)Z` | `m_144002_` |
+| `SleepStatus#areEnoughDeepSleeping(ILjava/util/List;)Z` | `m_144004_` |
+| `SleepStatus#removeAllSleepers()V` | `m_144001_` |
+| `Player#isSleepingLongEnough()Z` | `m_36317_` |
+
+写法照 `xiaozhiserversleep.refmap.json`：`mappings` 与 `data.searge` 两份、键是 mixin 类的内部名 `com/xiaozhiserversleep/mixin/ServerLevelMixin`、值写成 `Lowner;name(desc)` 完整形式。注意 `announceSleepStatus()V` 这种**不带 owner 的裸键**，值里要补上 owner。
+
+> **验证方式（离线、无需真服）**：用 mixin 自己的解析器读 refmap 再对照 srg jar 的常量池即可，比跑服快得多——
+> `ReferenceMapper.read(reader, name)` → `remapWithContext("searge", 类内部名, 键)`，得到 `Lnet/minecraft/server/level/ServerLevel;m_143315_()V` 这种串，再确认 srg jar 里对应 class 的常量池同时含该名字和描述符。编译该测试程序要加 `-proc:none`（mixin jar 自带注解处理器，否则抛 `NoClassDefFoundError: com/google/gson/JsonParseException`），运行时 classpath 还需要 gson + guava。
+
 ---
 
 ## 7. 开发中遇到的坑与注意事项（重点）
@@ -346,7 +396,15 @@ public boolean isSleepingLongEnough() { return this.isSleeping() && this.sleepCo
 
 24. **Fabric 用 `loom.officialMojangMappings()` 复用 mojmap 代码**：Fabric 默认用 Yarn 映射，类名方法名与 NeoForge(mojmap) 不同。改用 `mappings loom.officialMojangMappings()` 后，核心代码可与 NeoForge 完全复用；Loom 会自动生成 **mixin refmap**（mojmap→intermediary），Fabric 运行时用 intermediary，所以 **Fabric 的 mixin 必须带 refmap**（NeoForge/Forge 运行时是 mojmap，不需要 refmap）。
 
-25. **Forge 的 mixin 配置方式**：Forge 1.21 用 `META-INF/mods.toml` 的 `[[mixins]] config = "xxx.mixins.json"` 声明 mixin（与 NeoForge 的 `neoforge.mods.toml` 类似）。**这一点我未做运行时验证**，如你在 Forge 服务器实测跳跃拦截不生效，可能需要换成 Forge 的另一套 mixin 声明方式（或 MixinExtras / accessor），到时再调。
+25. **Forge 的 mixin 配置方式（我原先写错，已实测纠正）**：`META-INF/mods.toml` 里的 `[[mixins]] config = "xxx.mixins.json"` 在 **Forge 上不生效**——那是 NeoForge 的能力。Forge 只认 mod jar **MANIFEST** 里的 `MixinConfigs` 属性：
+    ```groovy
+    jar {
+        manifest {
+            attributes(['MixinConfigs': 'xiaozhiserversleep.mixins.json'])
+        }
+    }
+    ```
+    靠「启动没报错」判断 mixin 有没有生效是**不可靠**的：配置根本没被发现时，服务器一切正常、日志干净、mod 配置照常生成，只是睡觉逻辑一行都没接管。判断办法见 6.6 的负向对照（故意写坏一个目标，必须崩）。**这一点我未做运行时验证**，如你在 Forge 服务器实测跳跃拦截不生效，可能需要换成 Forge 的另一套 mixin 声明方式（或 MixinExtras / accessor），到时再调。
 
 26. **Fabric 没有 `ModConfigSpec`**：Fabric 用简单的 `Properties` 配置文件（`config/xiaozhiserversleep-server.properties`），读写靠 `Files`/`Properties`；因此三平台的配置**格式不同**（TOML vs Properties），需分别维护但值（sleepPercentage/skipMode/accelerateSpeed）一致。
 
@@ -377,6 +435,7 @@ public boolean isSleepingLongEnough() { return this.isSleeping() && this.sleepCo
 - **加速倍速语义**：`speed` 是“每 tick 追加的时间刻度”，实际约 `speed+1` 倍；如需精确“X 倍速”可调整。
 - **深睡雾效**：已保留（我们等 `isSleepingLongEnough` 才跳过，玩家能看到闭眼渐暗）。
 - **单服务器维度**：只对主世界生效（符合需求）。
+- **1.20.1 版（`forge1201/`）的维护成本**：refmap 是**手写**的（FG6 不生成）。以后只要改动 `ServerLevelMixin` 里的注入目标（换方法名/描述符/新增 `@Redirect`），就必须同步改 `xiaozhiserversleep.refmap.json`，否则 1.20.1 上会**静默失效**（不崩、不报错，就是不生效）。改完按 6.6 的离线校验跑一遍。
 
 ---
 
@@ -385,3 +444,5 @@ public boolean isSleepingLongEnough() { return this.isSleeping() && this.sleepCo
 - maven.neoforged.net 被墙 → 镜像 `neoforged.forgecdn.net`（社区 mcmod 论坛方案）。
 - NeoForge `21.1.249` / ModDevGradle `2.0.144` / Gradle `8.12`。
 - 反编译产物：`build/moddev/artifacts/neoforge-21.1.249-sources.jar`。
+- Forge 1.20.1：Forge `1.20.1-47.3.0` / ForgeGradle `6.0.54` / Gradle `8.14` / JDK 17 运行时。
+- 1.20.1 SRG 名来源：`forge1201/build/createMcpToSrg/output.tsrg`（tsrg2，named → srg），与 `joined-1.20.1-20230612.114412-srg.jar` 交叉验证。

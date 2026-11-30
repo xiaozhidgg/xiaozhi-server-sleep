@@ -57,3 +57,19 @@ processResources {
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
+
+// Forge 通过 mod jar 的 MANIFEST 属性 MixinConfigs 发现 mixin 配置；
+// mods.toml 的 [[mixins]] 在 Forge 上不生效（那是 NeoForge 的能力）。
+jar {
+    manifest {
+        attributes([
+            'MixinConfigs': 'xiaozhiserversleep.mixins.json',
+            'Specification-Title': mod_id,
+            'Specification-Vendor': 'xiaozhi',
+            'Specification-Version': '1',
+            'Implementation-Title': project.name,
+            'Implementation-Version': project.version,
+            'Implementation-Vendor': 'xiaozhi'
+        ])
+    }
+}

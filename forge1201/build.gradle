@@ -1,0 +1,70 @@
+plugins {
+    id 'java'
+    id 'idea'
+    id 'eclipse'
+    id 'net.minecraftforge.gradle' version '6.0.54'
+}
+
+version = "${mod_version}-forge-${minecraft_version}"
+group = 'com.xiaozhiserversleep'
+
+base {
+    archivesName = mod_id
+}
+
+java {
+    // MC 1.20.1 targets Java 17; compile with the running JDK, emit 17 bytecode.
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+
+    runs {
+        client {
+            workingDirectory project.file('run')
+        }
+        server {
+            workingDirectory project.file('run')
+            args '--nogui'
+        }
+    }
+}
+
+repositories {
+    maven { name = 'forge'; url = 'https://maven.minecraftforge.net/' }
+    maven { name = 'sponge'; url = 'https://repo.spongepowered.org/repository/maven-public/' }
+    mavenCentral()
+}
+
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.20.1-47.3.0'
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('META-INF/mods.toml') {
+        expand 'version': project.version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+// Forge 1.20.1 靠 mod jar 的 MANIFEST 属性 MixinConfigs 发现 mixin 配置。
+// 只写 mods.toml 的 [[mixins]] 在本机实测不生效（mixin 静默不应用），两条都留才稳。
+jar {
+    manifest {
+        attributes([
+            'MixinConfigs': 'xiaozhiserversleep.mixins.json',
+            'Specification-Title': mod_id,
+            'Specification-Vendor': 'xiaozhi',
+            'Specification-Version': '1',
+            'Implementation-Title': project.name,
+            'Implementation-Version': project.version,
+            'Implementation-Vendor': 'xiaozhi'
+        ])
+    }
+}

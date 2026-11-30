@@ -1,0 +1,21 @@
+{
+  "mappings": {
+    "com/xiaozhiserversleep/mixin/ServerLevelMixin": {
+      "Lnet/minecraft/server/players/SleepStatus;areEnoughDeepSleeping(ILjava/util/List;)Z": "Lnet/minecraft/server/players/SleepStatus;m_144004_(ILjava/util/List;)Z",
+      "Lnet/minecraft/server/players/SleepStatus;areEnoughSleeping(I)Z": "Lnet/minecraft/server/players/SleepStatus;m_144002_(I)Z",
+      "announceSleepStatus()V": "Lnet/minecraft/server/level/ServerLevel;m_143315_()V",
+      "tick(Ljava/util/function/BooleanSupplier;)V": "Lnet/minecraft/server/level/ServerLevel;m_8793_(Ljava/util/function/BooleanSupplier;)V"
+    }
+  },
+  "data": {
+    "searge": {
+      "com/xiaozhiserversleep/mixin/ServerLevelMixin": {
+        "Lnet/minecraft/server/players/SleepStatus;areEnoughDeepSleeping(ILjava/util/List;)Z": "Lnet/minecraft/server/players/SleepStatus;m_144004_(ILjava/util/List;)Z",
+        "Lnet/minecraft/server/players/SleepStatus;areEnoughSleeping(I)Z": "Lnet/minecraft/server/players/SleepStatus;m_144002_(I)Z",
+        "announceSleepStatus()V": "Lnet/minecraft/server/level/ServerLevel;m_143315_()V",
+        "tick(Ljava/util/function/BooleanSupplier;)V": "Lnet/minecraft/server/level/ServerLevel;m_8793_(Ljava/util/function/BooleanSupplier;)V"
+      }
+    }
+  },
+  "name": "xiaozhiserversleep.refmap.json"
+}
