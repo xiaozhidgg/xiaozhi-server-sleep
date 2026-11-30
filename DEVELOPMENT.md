@@ -24,7 +24,7 @@
 - **Mod ID**：`xiaozhiserversleep`（author 前缀 `xiaozhi` + 功能名 `serversleep`）
 - **显示名（displayName）**：`XiaoZhi ServerSleep`
 - **jar 文件名格式**：`<modid>-<mod版本>-<loader>-<游戏版本>.jar`
-  - 例：`xiaozhiserversleep-1.1.0-neoforge-1.21.1.jar`、`...-fabric-1.21.1.jar`、`...-forge-1.21.1.jar`
+  - 例：`xiaozhiserversleep-1.1.1-neoforge-1.21.1.jar`、`...-fabric-1.21.1.jar`、`...-forge-1.21.1.jar`
 - **配置文件**：NeoForge/Forge 用 `config/xiaozhiserversleep-server.toml`；Fabric 用 `config/xiaozhiserversleep-server.properties`
 - **指令**：`/sleep`（与 mod id 无关，保持简洁）
 
@@ -125,14 +125,14 @@ gradlew build
 gradlew --init-script gradle\neoforged-mirror.init.gradle build
 # Windows 一键：双击 build.cmd（已内置镜像参数）
 ```
-产物：`build/libs/xiaozhiserversleep-1.1.0-neoforge-1.21.1.jar`
+产物：`build/libs/xiaozhiserversleep-1.1.1-neoforge-1.21.1.jar`
 
 **Fabric（`fabric/`，Gradle 8.14 + Loom 1.11.8）**
 ```bash
 # 本机已验证可用的命令（用 .tools 里的发行版，绕开 wrapper 下载）
 cd fabric && ../.tools/gradle-8.14/gradle-8.14/bin/gradle build
 ```
-产物：`fabric/build/libs/xiaozhiserversleep-1.1.0-fabric-1.21.1.jar`
+产物：`fabric/build/libs/xiaozhiserversleep-1.1.1-fabric-1.21.1.jar`
 - 运行需安装 `fabric-loader` + `fabric-api`。
 
 **Forge（`forge/`，Gradle 9.3.1 + ForgeGradle 7.0.3）**
@@ -141,7 +141,7 @@ cd fabric && ../.tools/gradle-8.14/gradle-8.14/bin/gradle build
 cd forge && export PATH="$(cd ../.tools/jdk-25/jdk-25.0.4.1+1/bin && pwd):$PATH" && unset JAVA_HOME \
   && ../.tools/gradle-9.3.1/gradle-9.3.1/bin/gradle build
 ```
-产物：`forge/build/libs/xiaozhiserversleep-1.1.0-forge-1.21.1.jar`
+产物：`forge/build/libs/xiaozhiserversleep-1.1.1-forge-1.21.1.jar`
 - 运行需安装 `forge` + `minecraft`。
 - **构建前置**：ForgeGradle 7 的 mavenizer 工具要求 **Java 25**（游戏运行时是 Java 21）。本机若无 Java 25，请安装 JDK 25 并在 `gradle.properties` 的 `org.gradle.java.installations.paths` 指向它。
 - 首次构建要 mavenize Forge（下载 + 反编译），**约 7 分钟**，之后有缓存。
@@ -326,7 +326,7 @@ public boolean isSleepingLongEnough() { return this.isSleeping() && this.sleepCo
     - `run/eula.txt` 内 `eula=true`（否则拒绝启动）；
     - 无头加 `programArgument '--nogui'`；
     - 世界生成于 `run/world`，服务端配置生成于 `run/config/xiaozhiserversleep-server.toml`。
-    - 验证点：Mod List 出现 `XiaoZhi ServerSleep 1.1.0 (xiaozhiserversleep)`，日志出现 `Done (...)!`，且无 “Mixin apply failed / InvalidInjectionException”。
+    - 验证点：Mod List 出现 `XiaoZhi ServerSleep 1.1.1 (xiaozhiserversleep)`，日志出现 `Done (...)!`，且无 “Mixin apply failed / InvalidInjectionException”。
 
 ### 7.3 代码 / 工程类
 

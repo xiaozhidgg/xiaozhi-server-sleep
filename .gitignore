@@ -22,3 +22,7 @@ Thumbs.db
 
 # local tools (large downloads / scratch)
 .tools/
+
+# local scratch
+.tmp-*
+.git-msg.txt

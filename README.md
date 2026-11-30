@@ -3,7 +3,7 @@
 一个**服务端** Minecraft Mod，用于自定义「睡觉跳过夜晚」的机制：可设置需要的睡觉玩家比例，并支持两种跳过方式。支持 **NeoForge / Fabric / Forge** 三个平台（MC **1.21.1**）。
 
 - Mod ID：`xiaozhiserversleep`
-- 版本：`1.1.0`
+- 版本：`1.1.1`
 - 双端说明：**纯服务端**，客户端无需安装；未装本 Mod 的客户端也能正常加入（各平台均已用 `IGNORE_ALL_VERSION` / `server` 环境声明）。
 
 ---
@@ -36,9 +36,9 @@
 
 | 平台 | 目录 | 产物 | 配置文件 |
 |---|---|---|---|
-| **NeoForge** | 仓库根目录 | `build/libs/xiaozhiserversleep-1.1.0-neoforge-1.21.1.jar` | `config/xiaozhiserversleep-server.toml` |
-| **Fabric** | `fabric/` | `fabric/build/libs/xiaozhiserversleep-1.1.0-fabric-1.21.1.jar` | `config/xiaozhiserversleep-server.properties` |
-| **Forge** | `forge/` | `forge/build/libs/xiaozhiserversleep-1.1.0-forge-1.21.1.jar` | `config/xiaozhiserversleep-server.toml` |
+| **NeoForge** | 仓库根目录 | `build/libs/xiaozhiserversleep-1.1.1-neoforge-1.21.1.jar` | `config/xiaozhiserversleep-server.toml` |
+| **Fabric** | `fabric/` | `fabric/build/libs/xiaozhiserversleep-1.1.1-fabric-1.21.1.jar` | `config/xiaozhiserversleep-server.properties` |
+| **Forge** | `forge/` | `forge/build/libs/xiaozhiserversleep-1.1.1-forge-1.21.1.jar` | `config/xiaozhiserversleep-server.toml` |
 
 > 想要上手最快：直接拿对应平台的 jar 放进服务器 `mods/` 即可。
 
@@ -53,14 +53,14 @@
 gradlew build            # 一般网络
 gradlew --init-script gradle\neoforged-mirror.init.gradle build   # 受限网络（含国内）用镜像
 ```
-产物：`build/libs/xiaozhiserversleep-1.1.0-neoforge-1.21.1.jar` → 放入服务器 `mods/`。
+产物：`build/libs/xiaozhiserversleep-1.1.1-neoforge-1.21.1.jar` → 放入服务器 `mods/`。
 
 ### Fabric（`fabric/` 目录）
 ```bash
 cd fabric
 gradlew build            # 使用 Gradle 8.14 + Loom
 ```
-产物：`fabric/build/libs/xiaozhiserversleep-1.1.0-fabric-1.21.1.jar` → 放入服务器 `mods/`。
+产物：`fabric/build/libs/xiaozhiserversleep-1.1.1-fabric-1.21.1.jar` → 放入服务器 `mods/`。
 - 依赖：`fabric-loader` + `fabric-api`（须装在服务器）。
 
 ### Forge（`forge/` 目录）
@@ -68,7 +68,7 @@ gradlew build            # 使用 Gradle 8.14 + Loom
 cd forge
 gradlew build            # 使用 Gradle 9.3.1 + ForgeGradle
 ```
-产物：`forge/build/libs/xiaozhiserversleep-1.1.0-forge-1.21.1.jar` → 放入服务器 `mods/`。
+产物：`forge/build/libs/xiaozhiserversleep-1.1.1-forge-1.21.1.jar` → 放入服务器 `mods/`。
 - 注意：ForgeGradle 7 的构建工具需要 **Java 25**（尽管游戏运行时是 Java 21）。若提示找不到 Java 25，请安装 JDK 25 或让 Gradle 能找到它。
 - 依赖：`forge` + `minecraft`（须装在服务器）。
 
