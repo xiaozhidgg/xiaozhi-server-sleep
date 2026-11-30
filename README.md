@@ -100,4 +100,4 @@ gradlew build            # 使用 Gradle 9.3.1 + ForgeGradle
 
 ## 技术说明
 
-用 Mixin 拦截 `ServerLevel` 的原版「自动跳过并唤醒」逻辑（`SleepStatus.areEnoughSleeping`），再由自研 `ServerSleepManager` 在主世界每 tick 判定比例并执行 `instant` / `accelerate` 跳过。各平台仅入口/配置实现不同，核心逻辑一致。
+用 Mixin 把 `ServerLevel.tick` 里原版「人够不够睡」的两个判定（`SleepStatus.areEnoughSleeping` / `areEnoughDeepSleeping`）替换成本 mod 的比例判定，**判定通过后仍由原版代码执行跳时间、唤醒与清雨**（因此 `doDaylightCycle`/`doWeatherCycle`、`onSleepFinished` 事件都与原版一致）；`accelerate` 模式由 `ServerSleepManager` 在每 tick 小步推进时间，最后一格同样交回原版收尾。各平台仅入口/配置实现不同，核心逻辑一致。

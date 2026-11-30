@@ -129,22 +129,24 @@ gradlew --init-script gradle\neoforged-mirror.init.gradle build
 
 **Fabric（`fabric/`，Gradle 8.14 + Loom 1.11.8）**
 ```bash
-cd fabric
-gradlew build          # 或 ./gradlew build
+# 本机已验证可用的命令（用 .tools 里的发行版，绕开 wrapper 下载）
+cd fabric && ../.tools/gradle-8.14/gradle-8.14/bin/gradle build
 ```
 产物：`fabric/build/libs/xiaozhiserversleep-1.1.0-fabric-1.21.1.jar`
 - 运行需安装 `fabric-loader` + `fabric-api`。
 
 **Forge（`forge/`，Gradle 9.3.1 + ForgeGradle 7.0.3）**
 ```bash
-cd forge
-gradlew build
+# JDK 25 放在 PATH 里，不要设 JAVA_HOME（MSYS 下 gradle 启动脚本只认 $JAVA_HOME/bin/java，找不到 java.exe 会报 invalid directory）
+cd forge && export PATH="$(cd ../.tools/jdk-25/jdk-25.0.4.1+1/bin && pwd):$PATH" && unset JAVA_HOME \
+  && ../.tools/gradle-9.3.1/gradle-9.3.1/bin/gradle build
 ```
 产物：`forge/build/libs/xiaozhiserversleep-1.1.0-forge-1.21.1.jar`
 - 运行需安装 `forge` + `minecraft`。
 - **构建前置**：ForgeGradle 7 的 mavenizer 工具要求 **Java 25**（游戏运行时是 Java 21）。本机若无 Java 25，请安装 JDK 25 并在 `gradle.properties` 的 `org.gradle.java.installations.paths` 指向它。
+- 首次构建要 mavenize Forge（下载 + 反编译），**约 7 分钟**，之后有缓存。
 
-> 各平台 wrapper 的 `distributionUrl` 已指向国内可达的 Gradle 镜像（腾讯），可直接 `gradlew build`。
+> 各平台 wrapper 的 `distributionUrl` 已指向国内可达的 Gradle 镜像（腾讯），但在本机实测 **wrapper 下载会拿到损坏的 zip**（`zip END header not found`），因此 fabric/forge 直接用 `.tools/` 里的 Gradle 发行版；根目录的 NeoForge wrapper 正常。
 
 ---
 
@@ -153,15 +155,17 @@ gradlew build
 ```
 服务器每 tick（主世界）
   └─ ServerLevel.tick(BooleanSupplier)
-       ├─ [Mixin @Redirect] sleepStatus.areEnoughSleeping(...) -> 恒 false
-       │      → 原版的「自动跳过 + 唤醒 + 清雨」整段被短路，永不触发
+       ├─ [Mixin @Redirect] sleepStatus.areEnoughSleeping(...)      -> 换成 mod 判定
+       ├─ [Mixin @Redirect] sleepStatus.areEnoughDeepSleeping(...)  -> 换成 mod 判定
+       │      → 两个条件都为 true 时，原版那段「setDayTime(下一 dawn) + wakeUpAllPlayers + resetWeatherCycle」
+       │        原样执行（含 EventHooks.onSleepFinished），mod 不再手写跳时间/唤醒
        └─ [Mixin @Inject @At("TAIL")]
             └─ if (dimension() == OVERWORLD) ServerSleepManager.tick(level)
-                  ├─ 统计非观察者玩家 total；睡觉人数按「深睡」计（isSleepingLongEnough ≈100tick=闭眼）
-                  ├─ 已达比例？
-                  │    ├─ INSTANT    → setDayTime(下一个 dawn) + 唤醒所有睡眠者
-                  │    └─ ACCELERATE → 记录状态；此后每 tick setDayTime(now+speed) 直到 dawn
-                  └─ 加速中若有人提前醒来（睡觉人数 < required）→ 取消加速
+                  └─ 只负责 ACCELERATE 的小步推进：
+                       已有加速状态且未到最后一格 → setDayTime(now+speed)
+                       到最后一格 → 什么都不做，下一 tick 的 @Redirect 返回 true 交给原版收尾
+                       有人提前下床（深睡人数 < required）→ 取消加速
+（INSTANT 模式完全不用写时间/唤醒：@Redirect 直接放行原版代码）
 ```
 
 配置流程：
@@ -177,11 +181,30 @@ gradlew build
 
 ### 6.1 `ServerLevelMixin`（`mixin/ServerLevelMixin.java`）
 ```java
-@Redirect(
-    method = "tick(Ljava/util/function/BooleanSupplier;)V",
-    at = @At(value="INVOKE", target="Lnet/minecraft/server/players/SleepStatus;areEnoughSleeping(I)Z"))
-private boolean serversleep$disableVanillaSkip(SleepStatus s, int pct) { return false; }
+@Unique
+private boolean serversleep$vanillaSkipAllowed() {
+    ServerLevel self = (ServerLevel)(Object)this;
+    return self.dimension() == Level.OVERWORLD && ServerSleepManager.vanillaShouldSkip(self);
+}
 
+// 条件 1：床上睡着人数 -> mod 比例判定
+@Redirect(method = "tick(Ljava/util/function/BooleanSupplier;)V",
+    at = @At(value="INVOKE", target="Lnet/minecraft/server/players/SleepStatus;areEnoughSleeping(I)Z"))
+private boolean serversleep$enoughSleeping(SleepStatus s, int pct) { return serversleep$vanillaSkipAllowed(); }
+
+// 条件 2：深睡人数 -> 同样交给 mod（否则游戏规则比例会二次拦截）
+@Redirect(method = "tick(Ljava/util/function/BooleanSupplier;)V",
+    at = @At(value="INVOKE", target="Lnet/minecraft/server/players/SleepStatus;areEnoughDeepSleeping(ILjava/util/List;)Z"))
+private boolean serversleep$enoughDeepSleeping(SleepStatus s, int pct, List<ServerPlayer> players) {
+    return serversleep$vanillaSkipAllowed();
+}
+
+// announceSleepStatus 里的同一判定 -> 让 "skipping night" 标题按 mod 阈值显示
+@Redirect(method = "announceSleepStatus()V",
+    at = @At(value="INVOKE", target="Lnet/minecraft/server/players/SleepStatus;areEnoughSleeping(I)Z"))
+private boolean serversleep$announce(SleepStatus s, int pct) { return serversleep$vanillaSkipAllowed(); }
+
+// TAIL：只做 ACCELERATE 的小步推进
 @Inject(method = "tick(Ljava/util/function/BooleanSupplier;)V", at = @At("TAIL"))
 private void serversleep$onTick(BooleanSupplier hasTime, CallbackInfo ci) {
     ServerLevel self = (ServerLevel)(Object)this;
@@ -190,7 +213,9 @@ private void serversleep$onTick(BooleanSupplier hasTime, CallbackInfo ci) {
 ```
 要点：
 - 用 `method= "tick(Ljava/util/function/BooleanSupplier;)V"` 的**完整描述符**消除 `tick` 的重载歧义（`ServerLevel` 没有无参 `tick()`，但父类 `Level` 可能有 `tick()`）。
-- `@Redirect` 用 `method=` **限定到 `tick` 这一个方法**；`areEnoughSleeping` 在 `announceSleepStatus` 里也会被调用，但那里不受影响。
+- **必须同时替换两个条件**：只改 `areEnoughSleeping` 没用，`areEnoughDeepSleeping` 仍会用游戏规则比例二次拦截（真实玩家几乎不满足 100% 深睡），表现为「躺下不跳过」。
+- `vanillaShouldSkip` 按 `level.getGameTime()` 缓存同一 tick 的结果，三个 @Redirect 共用一次判定，避免重复扫描玩家列表。
+- 不再返回 `false` 短路原版——这是本版本的**核心设计**：跳时间、唤醒（`wakeUpAllPlayers` → `removeAllSleepers` + `stopSleepInBed(false,false)`）、清雨（`resetWeatherCycle`）全部复用原版，并与 `doDaylightCycle` / `doWeatherCycle` 游戏规则保持一致。
 
 ### 6.2 `SleepStatus`（原版判定，只需理解，不改）
 ```java
@@ -267,12 +292,12 @@ public boolean isSleepingLongEnough() { return this.isSleeping() && this.sleepCo
      ```
      这里 `addListener(Consumer)` 只按单个方法引用注册，互不污染。（第一版就是踩了这个，服务器冒烟测试抓出来的。）
 
-6. **原版跳过块做的事**：`setDayTime(下一个 dawn)` + `wakeUpAllPlayers()` + `resetWeatherCycle()`。当你 `@Redirect(areEnoughSleeping)=false` 接管后，这三件事都不再自动发生：
-   - 醒来由我在 `wakeAll()` 里手动做（`stopSleepInBed(false,false)`）；
-   - **清雨不会触发**（`resetWeatherCycle` 不会跑）——这是相对原版的一个小回归；
-   - **"skipping night" 广播**由原版的 `announceSleepStatus`（判定 `areEnoughSleeping`）决定，我未接管它，见下条。而**深睡雾效是玩家侧 `sleepCounter` 的表现，仍正常出现**——因为我们用 `isSleepingLongEnough()` 在等闭眼（见 6.4）。
+6. **不要「短路」原版跳过块，要「替换它的判定」**：原版 `tick` 里那段做三件事——`setDayTime(下一个 dawn)` + `wakeUpAllPlayers()`（内含 `sleepStatus.removeAllSleepers()`）+ `resetWeatherCycle()`。
+   - 早期版本把 `areEnoughSleeping` `@Redirect` 成 `false` 来接管，结果这三件事都得自己重写：`wakeAll()` 手写、**清雨丢失**、`EventHooks.onSleepFinished` 不触发（Phantom/其他 mod 的睡觉钩子全哑）；而且只有 `isSleeping` 条件被短路，`areEnoughDeepSleeping` 仍会按游戏规则（默认 100%）二次拦截 → 「躺下不跳过」。
+   - 现在改为两个判定都 @Redirect 到 mod 自己的比例判定，**放行原版那段代码**：清雨、唤醒、`onSleepFinished`、`doDaylightCycle=false` 时不跳时间，全部免费获得。
+   - `wakeUpAllPlayers` 会 `removeAllSleepers()`，所以 mod 不需要、也不应该再手动 `stopSleepInBed`（重复唤醒会和原版抢状态）。
 
-7. **`announceSleepStatus` 里也调用 `areEnoughSleeping`**，而我的 `@Redirect` 只限定在 `tick`，所以当游戏规则阈值（默认 100%）也满足时，玩家仍可能看到原版 "skipping night" 广播，与我 mod 的阈值不一致。属轻微不一致，可在文档中注明（可考虑连游戏规则一起调整或清空提示）。
+7. **`announceSleepStatus` 里也调用 `areEnoughSleeping`**（决定显示 `sleep.skipping_night` 还是 `sleep.players_sleeping`）。额外对它做一次同名 `@Redirect`，才能让「正在跳过夜晚」的标题按 mod 阈值出现，否则会出现「时间已经跳了、标题还写着 N 名玩家在睡觉」的不一致。
 
 8. **唤醒玩家用 `ServerPlayer.stopSleepInBed(false, false)`**（与原版 `wakeUpAllPlayers` 一致），会比 `stopSleeping()` 更完整地离开床。
 
@@ -345,11 +370,12 @@ public boolean isSleepingLongEnough() { return this.isSleeping() && this.sleepCo
 
 ## 9. 已知限制 / 可改进项
 
-- **跳过后清雨**：接管后原版 `resetWeatherCycle` 不再触发（可能需补 mixin/事件）。
-- **"skipping night" 广播**：仅游戏规则满足时仍会显示原版提示，与我 mod 阈值不完全一致。
+- **已解决（v1.1.0 起）**：跳过后清雨、`onSleepFinished` 事件、"skipping night" 标题不一致——现在都走原版代码（见 6.1、7.1 第 6/7 条）。
+- **`doDaylightCycle=false` 时不跳时间**：原版行为如此（mod 也照做），此时睡觉只会唤醒玩家。若服务器关了昼夜循环又想要「跳过」，需要单独处理（当前不打算支持）。
+- **ACCELERATE 的最后一格**：加速到最后一次「`now + speed >= target`」时故意不自己写时间，把这一格留给原版，从而保证加速与 INSTANT 走同一套唤醒/清雨逻辑；代价是收尾多等 1 tick。
 - **消息硬编码中文**：如需跟随玩家语言，改成语言文件方案。
 - **加速倍速语义**：`speed` 是“每 tick 追加的时间刻度”，实际约 `speed+1` 倍；如需精确“X 倍速”可调整。
-- **深睡雾效**：已保留（我们等 `isSleepingLongEnough` 才跳过，玩家能看到闭眼渐暗）。但原版的 **"skipping night" 广播**不显示、**跳过后清雨**不再自动触发（需另做 redirect/事件）。
+- **深睡雾效**：已保留（我们等 `isSleepingLongEnough` 才跳过，玩家能看到闭眼渐暗）。
 - **单服务器维度**：只对主世界生效（符合需求）。
 
 ---
