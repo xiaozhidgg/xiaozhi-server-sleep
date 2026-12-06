@@ -26,3 +26,28 @@ Thumbs.db
 # local scratch
 .tmp-*
 .git-msg.txt
+
+# ---- GTNH 1.7.10 (gtnh1710) local build scaffolding ----
+# scratch dirs created for this environment
+_conv/
+_gradle_home/
+_jdks/
+_localrepo/
+_probe/
+_probe_meta.xml
+_probe_rfg.jar
+_probe_rfg.log
+_cmds.sh
+_ps1.ps1
+_tc.log
+_toolchain.txt
+
+# build logs
+build-*.log
+runserver*.log
+*.log
+
+# mod jar build output (release jars under dist-1710 are committed on purpose)
+gtnh1710/build/
+gtnh1710/run/
+

@@ -1,0 +1,15 @@
+[
+  {
+    "modid": "xiaozhiserversleep",
+    "name": "XiaoZhi ServerSleep",
+    "description": "服务端睡觉优化：按比例判定跳过夜晚，支持时间加速模式。Server-side sleep percentage + night acceleration.",
+    "version": "${modVersion}",
+    "mcversion": "${minecraftVersion}",
+    "url": "",
+    "authorList": ["XiaoZhi"],
+    "credits": "",
+    "logoFile": "",
+    "screenshots": [],
+    "dependencies": []
+  }
+]

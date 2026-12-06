@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.xiaozhiserversleep.mixin",
+  "compatibilityLevel": "JAVA_8",
+  "refmap": "mixins.xiaozhiserversleep.refmap.json",
+  "mixins": [
+    "WorldServerMixin"
+  ],
+  "client": [],
+  "server": []
+}
