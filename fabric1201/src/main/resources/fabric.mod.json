@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "xiaozhiserversleep",
+  "version": "${version}",
+  "name": "XiaoZhi ServerSleep",
+  "description": "Configurable sleep thresholds and night acceleration for Fabric servers.",
+  "authors": ["xiaozhi"],
+  "license": "MIT",
+  "icon": "assets/xiaozhiserversleep/icon.png",
+  "environment": "server",
+  "entrypoints": { "main": ["com.xiaozhiserversleep.ServerSleepMod"] },
+  "mixins": ["serversleep.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "fabric-api": "*",
+    "minecraft": "${minecraft}",
+    "java": ">=17"
+  }
+}

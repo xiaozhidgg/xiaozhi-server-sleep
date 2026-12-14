@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "com.xiaozhiserversleep.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": ["ServerLevelMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

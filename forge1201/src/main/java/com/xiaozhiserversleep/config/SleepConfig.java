@@ -1,7 +1,6 @@
 package com.xiaozhiserversleep.config;
 
 import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.fml.config.ModConfig;
 
 public final class SleepConfig {
 
@@ -15,9 +14,6 @@ public final class SleepConfig {
 
     /** Time ticks added per world tick in ACCELERATE mode. Default 5. */
     public static final ForgeConfigSpec.IntValue ACCELERATE_SPEED;
-
-    /** The registered ModConfig, used to persist command changes to disk. */
-    public static ModConfig modConfig;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -47,25 +43,17 @@ public final class SleepConfig {
 
     private SleepConfig() {}
 
-    /** Persist the current in-memory config values. */
-    public static void save() {
-        if (modConfig != null) {
-            modConfig.save();
-        }
-    }
-
+    // Forge 47 uses a synchronous, auto-saving file. A second explicit save can
+    // race its file watcher when several commands arrive in the same tick.
     public static void setPercentage(int value) {
-        SLEEP_PERCENTAGE.set(value);
-        save();
+        if (SLEEP_PERCENTAGE.get() != value) SLEEP_PERCENTAGE.set(value);
     }
 
     public static void setMode(SkipMode mode) {
-        SKIP_MODE.set(mode);
-        save();
+        if (SKIP_MODE.get() != mode) SKIP_MODE.set(mode);
     }
 
     public static void setSpeed(int value) {
-        ACCELERATE_SPEED.set(value);
-        save();
+        if (ACCELERATE_SPEED.get() != value) ACCELERATE_SPEED.set(value);
     }
 }

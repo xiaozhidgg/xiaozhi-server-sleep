@@ -1,0 +1,36 @@
+plugins {
+    id 'fabric-loom' version '1.11.8'
+}
+
+group = 'com.xiaozhiserversleep'
+version = "${mod_version}-fabric-${minecraft_version}"
+base { archivesName = mod_id }
+
+// Reuse the Fabric implementation, but compile and remap it against 1.20.1.
+sourceSets.main.java.srcDirs = ['../fabric/src/main/java']
+repositories { mavenCentral() }
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+
+processResources {
+    inputs.property 'version', project.version
+    inputs.property 'minecraft', minecraft_version
+    filesMatching('fabric.mod.json') {
+        expand version: project.version, minecraft: minecraft_version
+    }
+    from('../fabric/src/main/resources') { include 'assets/**' }
+}
