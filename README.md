@@ -1,6 +1,6 @@
 # XiaoZhi ServerSleep（睡觉加速）
 
-一个**服务端** Minecraft Mod，用于自定义「睡觉跳过夜晚」的机制：可设置需要的睡觉玩家比例，并支持两种跳过方式。MC **1.21.1** 支持 NeoForge、Fabric、Forge；MC **1.20.1** 支持 Fabric、Forge。
+一个**服务端** Minecraft Mod，用于自定义「睡觉跳过夜晚」的机制：可设置需要的睡觉玩家比例，并支持两种跳过方式。MC **1.21.1** 和 **1.20.1** 均支持 NeoForge、Fabric、Forge。
 
 - Mod ID：`xiaozhiserversleep`
 - 版本：`1.1.1`
@@ -39,6 +39,7 @@
 | **NeoForge** | 1.21.1 | 仓库根目录 | `build/libs/xiaozhiserversleep-1.1.1-neoforge-1.21.1.jar` | `config/xiaozhiserversleep-server.toml` |
 | **Fabric** | 1.21.1 | `fabric/` | `fabric/build/libs/xiaozhiserversleep-1.1.1-fabric-1.21.1.jar` | `config/xiaozhiserversleep-server.properties` |
 | **Forge** | 1.21.1 | `forge/` | `forge/build/libs/xiaozhiserversleep-1.1.1-forge-1.21.1.jar` | `config/xiaozhiserversleep-server.toml` |
+| **NeoForge** | 1.20.1 | `neoforge1201/` | `neoforge1201/build/libs/xiaozhiserversleep-1.1.1-neoforge-1.20.1.jar` | `<世界目录>/serverconfig/xiaozhiserversleep-server.toml` |
 | **Forge** | 1.20.1 | `forge1201/` | `forge1201/build/libs/xiaozhiserversleep-1.1.1-forge-1.20.1.jar` | `<世界目录>/serverconfig/xiaozhiserversleep-server.toml` |
 | **Fabric** | 1.20.1 | `fabric1201/` | `fabric1201/build/libs/xiaozhiserversleep-1.1.1-fabric-1.20.1.jar` | `config/xiaozhiserversleep-server.properties` |
 
@@ -50,9 +51,9 @@
 
 运行时：1.21.1 使用 **Java 21**；1.20.1 使用 **Java 17**。构建 1.20.1 时使用 JDK 21 和 Gradle 8.14，生成 Java 17 字节码。
 
-**1.20.1 直接安装**：从 `dist-1201/` 选择与服务端加载器匹配的一个 JAR 放入 `mods/`，不要同时安装两版。Fabric 服还需对应的 Fabric API。
+**1.20.1 直接安装**：从 `dist-1201/` 选择与服务端加载器匹配的一个 JAR 放入 `mods/`，不要混装不同加载器的版本。Fabric 服还需对应的 Fabric API。
 
-### NeoForge（仓库根目录）
+### NeoForge 1.21.1（仓库根目录）
 ```bash
 gradlew build            # 一般网络
 gradlew --init-script gradle\neoforged-mirror.init.gradle build   # 受限网络（含国内）用镜像
@@ -75,6 +76,15 @@ gradlew build            # 使用 Gradle 9.3.1 + ForgeGradle
 产物：`forge/build/libs/xiaozhiserversleep-1.1.1-forge-1.21.1.jar` → 放入服务器 `mods/`。
 - 注意：ForgeGradle 7 的构建工具需要 **Java 25**（尽管游戏运行时是 Java 21）。若提示找不到 Java 25，请安装 JDK 25 或让 Gradle 能找到它。
 - 依赖：`forge` + `minecraft`（须装在服务器）。
+
+### NeoForge 1.20.1（`neoforge1201/` 目录）
+
+目标版本为 **NeoForge 47.1.106**。此版本的依赖坐标是 `net.neoforged:forge:1.20.1-47.1.106`，加载器仍使用 `forge` 作为模组 ID。复用 `forge1201/` 的 Java 源码和 Mixin 映射，针对 NeoForge 单独编译并重映射。
+
+```bash
+# 从仓库根目录运行，Windows 下可使用 fabric\gradlew.bat
+bash fabric/gradlew -p neoforge1201 build reobfJar
+```
 
 ### Fabric 1.20.1（`fabric1201/` 目录）
 复用 `fabric/src/main/java` 和图标，独立配置游戏依赖、加载器元数据和 Mixin。Loom 按 1.20.1 的映射重新编译并重映射；使用 `build/libs/` 的正式包，不要使用开发包。
@@ -100,7 +110,7 @@ bash fabric/gradlew -p forge1201 build reobfJar
 
 ## 配置说明
 
-配置文件首次启动自动生成。Fabric 使用服务器的 `config/` 目录；Forge 1.20.1 使用世界目录下的 `serverconfig/`。
+配置文件首次启动自动生成。Fabric 使用服务器的 `config/` 目录；Forge 和 NeoForge 1.20.1 使用世界目录下的 `serverconfig/`。
 
 - NeoForge / Forge（TOML）：`xiaozhiserversleep-server.toml`（具体路径见上表）
   ```toml
