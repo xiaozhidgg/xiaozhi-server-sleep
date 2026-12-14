@@ -5,18 +5,19 @@ import net.fabricmc.loader.api.FabricLoader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Properties;
 
-/**
- * Simple server config (Fabric has no ModConfigSpec). Stored in the server's
- * config/ folder as xiaozhiserversleep-server.properties.
- */
+/** Fabric server settings. An invalid number must not discard unrelated settings. */
 public final class SleepConfig {
-
-    private static final String FILE_NAME = "xiaozhiserversleep-server.properties";
-
+    private static final System.Logger LOG = System.getLogger("xiaozhiserversleep");
+    private static final Path FILE = FabricLoader.getInstance().getConfigDir()
+            .resolve("xiaozhiserversleep-server.properties");
+    private static final Properties values = new Properties();
+    private static boolean dirty;
     private static int sleepPercentage = 50;
     private static SkipMode skipMode = SkipMode.INSTANT;
     private static int accelerateSpeed = 5;
@@ -24,47 +25,77 @@ public final class SleepConfig {
     private SleepConfig() {}
 
     public static void load() {
-        try {
-            Path p = FabricLoader.getInstance().getConfigDir().resolve(FILE_NAME);
-            if (Files.exists(p)) {
-                Properties props = new Properties();
-                try (InputStream in = Files.newInputStream(p)) {
-                    props.load(in);
-                }
-                sleepPercentage = clampPercentage(Integer.parseInt(props.getProperty("sleepPercentage", "50")));
-                SkipMode m = SkipMode.byName(props.getProperty("skipMode", "INSTANT"));
-                skipMode = (m == null) ? SkipMode.INSTANT : m;
-                accelerateSpeed = Math.max(1, Integer.parseInt(props.getProperty("accelerateSpeed", "5")));
-            }
-        } catch (IOException | NumberFormatException ignored) {
-            // keep defaults
+        if (Files.notExists(FILE)) {
+            values.setProperty("sleepPercentage", "50");
+            values.setProperty("skipMode", "INSTANT");
+            values.setProperty("accelerateSpeed", "5");
+            save();
+            return;
         }
+        try (InputStream in = Files.newInputStream(FILE)) {
+            values.load(in);
+        } catch (IOException | IllegalArgumentException ex) {
+            LOG.log(System.Logger.Level.WARNING, "Cannot read " + FILE + "; keeping defaults", ex);
+            return;
+        }
+        sleepPercentage = readInt("sleepPercentage", 50, 10, 100);
+        SkipMode mode = SkipMode.byName(values.getProperty("skipMode", "INSTANT").trim());
+        skipMode = mode == null ? SkipMode.INSTANT : mode;
+        accelerateSpeed = readInt("accelerateSpeed", 5, 1, 100000);
+    }
+
+    private static int readInt(String key, int fallback, int min, int max) {
+        String raw = values.getProperty(key);
+        if (raw == null) return fallback;
+        try {
+            return Math.clamp(Integer.parseInt(raw.trim()), min, max);
+        } catch (NumberFormatException ex) {
+            LOG.log(System.Logger.Level.WARNING, "Invalid " + key + "; using " + fallback);
+            return fallback;
+        }
+    }
+
+    private static void update(String key, String value) {
+        if (!dirty && value.equals(values.getProperty(key))) return;
+        values.setProperty(key, value);
         save();
     }
 
     public static void save() {
+        Path tmp = FILE.resolveSibling(FILE.getFileName() + ".tmp");
         try {
-            Path dir = FabricLoader.getInstance().getConfigDir();
-            Files.createDirectories(dir);
-            Properties props = new Properties();
-            props.setProperty("sleepPercentage", String.valueOf(sleepPercentage));
-            props.setProperty("skipMode", skipMode.name());
-            props.setProperty("accelerateSpeed", String.valueOf(accelerateSpeed));
-            try (OutputStream out = Files.newOutputStream(dir.resolve(FILE_NAME))) {
-                props.store(out, "XiaoZhi ServerSleep server config");
+            Files.createDirectories(FILE.getParent());
+            try (OutputStream out = Files.newOutputStream(tmp)) {
+                values.store(out, "XiaoZhi ServerSleep server config");
             }
-        } catch (IOException ignored) { }
-    }
-
-    private static int clampPercentage(int value) {
-        return Math.max(10, Math.min(100, value));
+            try {
+                Files.move(tmp, FILE, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException ex) {
+                Files.move(tmp, FILE, StandardCopyOption.REPLACE_EXISTING);
+            }
+            dirty = false;
+        } catch (IOException ex) {
+            dirty = true;
+            LOG.log(System.Logger.Level.ERROR, "Cannot save " + FILE, ex);
+        }
     }
 
     public static int getSleepPercentage() { return sleepPercentage; }
     public static SkipMode getSkipMode() { return skipMode; }
     public static int getAccelerateSpeed() { return accelerateSpeed; }
 
-    public static void setPercentage(int value) { sleepPercentage = clampPercentage(value); save(); }
-    public static void setMode(SkipMode mode) { skipMode = mode; save(); }
-    public static void setSpeed(int value) { accelerateSpeed = Math.max(1, value); save(); }
+    public static void setPercentage(int value) {
+        sleepPercentage = Math.clamp(value, 10, 100);
+        update("sleepPercentage", Integer.toString(sleepPercentage));
+    }
+
+    public static void setMode(SkipMode mode) {
+        skipMode = mode;
+        update("skipMode", mode.name());
+    }
+
+    public static void setSpeed(int value) {
+        accelerateSpeed = Math.clamp(value, 1, 100000);
+        update("accelerateSpeed", Integer.toString(accelerateSpeed));
+    }
 }

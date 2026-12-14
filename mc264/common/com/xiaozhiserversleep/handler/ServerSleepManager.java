@@ -4,13 +4,25 @@ import com.xiaozhiserversleep.config.SkipMode;
 import com.xiaozhiserversleep.config.SleepConfig;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.clock.ClockTimeMarker;
 import net.minecraft.world.clock.ClockTimeMarkers;
 import net.minecraft.world.level.gamerules.GameRules;
 
-/** One instance per level. Only called after both sleep thresholds pass. */
+import java.util.List;
+
+/** Per-level clock state. No references to players or worlds are retained. */
 public final class ServerSleepManager {
     private ClockTimeMarker wake;
+
+    /** Vanilla already checked the bed count. Use the same non-spectator denominator. */
+    public static boolean enoughDeepSleepers(List<ServerPlayer> players, int required) {
+        for (ServerPlayer player : players) {
+            if (player.isSpectator() || !player.isSleepingLongEnough()) continue;
+            if (--required == 0) return true;
+        }
+        return false;
+    }
 
     public boolean allowVanillaFinish(ServerLevel level) {
         if (SleepConfig.getSkipMode() == SkipMode.INSTANT || !level.getGameRules().get(GameRules.ADVANCE_TIME)) {

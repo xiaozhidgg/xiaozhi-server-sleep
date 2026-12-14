@@ -41,7 +41,8 @@ public abstract class ServerLevelMixin {
     private boolean serversleep$deep(SleepStatus status, int original, List<ServerPlayer> players) {
         ServerLevel level = (ServerLevel)(Object)this;
         if (level.dimension() != Level.OVERWORLD) return status.areEnoughDeepSleeping(original, players);
-        if (!status.areEnoughDeepSleeping(SleepConfig.getSleepPercentage(), players)) return false;
+        int required = status.sleepersNeeded(SleepConfig.getSleepPercentage());
+        if (!ServerSleepManager.enoughDeepSleepers(players, required)) return false;
         if (serversleep$manager == null) serversleep$manager = new ServerSleepManager();
         return serversleep$manager.allowVanillaFinish(level);
     }

@@ -50,16 +50,19 @@ public final class SleepConfig {
     public static void save() { SPEC.save(); }
 
     public static void setPercentage(int value) {
+        if (getSleepPercentage() == value) return;
         SLEEP_PERCENTAGE.set(value);
         save();
     }
 
     public static void setMode(SkipMode mode) {
+        if (getSkipMode() == mode) return;
         SKIP_MODE.set(mode);
         save();
     }
 
     public static void setSpeed(int value) {
+        if (getAccelerateSpeed() == value) return;
         ACCELERATE_SPEED.set(value);
         save();
     }

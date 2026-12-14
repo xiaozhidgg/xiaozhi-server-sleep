@@ -1,6 +1,6 @@
 # XiaoZhi ServerSleep（睡觉加速）
 
-一个**服务端** Minecraft Mod，用于自定义「睡觉跳过夜晚」的机制：可设置需要的睡觉玩家比例，并支持两种跳过方式。MC **1.21.1** 和 **1.20.1** 均支持 NeoForge、Fabric、Forge。
+一个**服务端** Minecraft Mod，用于自定义「睡觉跳过夜晚」的机制：可设置需要的睡觉玩家比例，并支持两种跳过方式。MC **26.4**、**1.21.1** 和 **1.20.1** 均支持 NeoForge、Fabric、Forge。
 
 - Mod ID：`xiaozhiserversleep`
 - 版本：`1.1.2`
@@ -32,10 +32,13 @@
 
 ---
 
-## 1.21.1 和 1.20.1 版本（jar 命名 `<modid>-<版本>-<loader>-<MC版本>.jar`）
+## 26.4、1.21.1 和 1.20.1 版本（jar 命名 `<modid>-<版本>-<loader>-<MC版本>.jar`）
 
 | 平台 | MC | 目录 | 产物 | 配置文件 |
 |---|---|---|---|---|
+| **NeoForge** | 26.4 | `mc264/neoforge/` | `dist-264/xiaozhiserversleep-1.1.2-neoforge-26.4.jar` | `config/xiaozhiserversleep-server.toml` |
+| **Fabric** | 26.4 | `mc264/fabric/` | `dist-264/xiaozhiserversleep-1.1.2-fabric-26.4.jar` | `config/xiaozhiserversleep-server.properties` |
+| **Forge** | 26.4 | `mc264/forge/` | `dist-264/xiaozhiserversleep-1.1.2-forge-26.4.jar` | `<世界目录>/serverconfig/xiaozhiserversleep-server.toml` |
 | **NeoForge** | 1.21.1 | 仓库根目录 | `build/libs/xiaozhiserversleep-1.1.2-neoforge-1.21.1.jar` | `config/xiaozhiserversleep-server.toml` |
 | **Fabric** | 1.21.1 | `fabric/` | `fabric/build/libs/xiaozhiserversleep-1.1.2-fabric-1.21.1.jar` | `config/xiaozhiserversleep-server.properties` |
 | **Forge** | 1.21.1 | `forge/` | `forge/build/libs/xiaozhiserversleep-1.1.2-forge-1.21.1.jar` | `config/xiaozhiserversleep-server.toml` |
@@ -49,9 +52,13 @@
 
 ## 构建与安装
 
-运行时：1.21.1 使用 **Java 21**；1.20.1 使用 **Java 17**。构建 1.20.1 时使用 JDK 21 和 Gradle 8.14，生成 Java 17 字节码。
+运行时：26.4 使用 **Java 25**；1.21.1 使用 **Java 21**；1.20.1 使用 **Java 17**。构建 1.20.1 时使用 JDK 21 和 Gradle 8.14，生成 Java 17 字节码。
 
 **安装 1.1.2**：从 [GitHub Release](https://github.com/xiaozhidgg/xiaozhi-server-sleep/releases/tag/v1.1.2) 下载与游戏版本和服务端加载器匹配的一个 JAR，移除旧版并放入 `mods/`。保留原配置。Fabric 服还需对应版本的 Fabric API。
+
+### Minecraft 26.4（三个加载器）
+
+在仓库根目录运行 `python -B mc264/build.py`，需要 Python 3.11+、JDK 25，且 `javac` 在 PATH 中。产物写入 `dist-264/`，按游戏版本、加载器和模组版本选择一个 JAR。26.4 使用原版世界时钟和 `WAKE_UP_FROM_SLEEP` 时间标记，不假定一天固定为 24,000 刻。
 
 ### NeoForge 1.21.1（仓库根目录）
 ```bash
