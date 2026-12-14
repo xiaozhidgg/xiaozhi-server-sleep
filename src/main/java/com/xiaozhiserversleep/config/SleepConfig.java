@@ -13,7 +13,7 @@ public final class SleepConfig {
     /** How to skip: INSTANT (jump to morning) or ACCELERATE (speed time to morning). */
     public static final ModConfigSpec.ConfigValue<SkipMode> SKIP_MODE;
 
-    /** Time ticks added per world tick in ACCELERATE mode. Default 10 == ~"10x" time speed. */
+    /** Time ticks added per world tick in ACCELERATE mode. Default 5. */
     public static final ModConfigSpec.IntValue ACCELERATE_SPEED;
 
     /** The registered SERVER ModConfig, used to persist command changes to disk. */
@@ -47,6 +47,10 @@ public final class SleepConfig {
     }
 
     private SleepConfig() {}
+
+    public static int getSleepPercentage() { return SLEEP_PERCENTAGE.get(); }
+    public static SkipMode getSkipMode() { return SKIP_MODE.get(); }
+    public static int getAccelerateSpeed() { return ACCELERATE_SPEED.get(); }
 
     /** Persist the current in-memory config values to the xiaozhiserversleep-server.toml file. */
     public static void save() {

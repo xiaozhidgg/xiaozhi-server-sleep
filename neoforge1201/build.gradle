@@ -10,7 +10,7 @@ base { archivesName = mod_id }
 // NeoForge 47 still uses net.minecraftforge, the forge mod ID and SRG names.
 // Share the 1.20.1 sources and Mixin mappings, not the compiled Forge JAR.
 sourceSets.main {
-    java.srcDirs = ['../forge1201/src/main/java']
+    java.srcDirs = ['../forge1201/src/main/java', '../common/src/main/java']
     resources.srcDirs = ['../forge1201/src/main/resources']
 }
 java {

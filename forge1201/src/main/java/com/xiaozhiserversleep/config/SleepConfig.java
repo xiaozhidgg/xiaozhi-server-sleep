@@ -1,6 +1,8 @@
 package com.xiaozhiserversleep.config;
 
+import com.electronwill.nightconfig.core.CommentedConfig;
 import net.minecraftforge.common.ForgeConfigSpec;
+import net.minecraftforge.fml.event.config.ModConfigEvent;
 
 public final class SleepConfig {
 
@@ -43,17 +45,60 @@ public final class SleepConfig {
 
     private SleepConfig() {}
 
-    // Forge 47 uses a synchronous, auto-saving file. A second explicit save can
-    // race its file watcher when several commands arrive in the same tick.
+    // Forge 47 auto-saves each top-level set. Batch a burst of commands so its
+    // file watcher never reloads a partially updated [sleep] section mid-burst.
+    private static CommentedConfig config;
+    private static CommentedConfig pending;
+
+    public static void onLoad(ModConfigEvent.Loading event) {
+        if (event.getConfig().getSpec() == SPEC) {
+            config = event.getConfig().getConfigData();
+        }
+    }
+
+    public static void onUnload(ModConfigEvent.Unloading event) {
+        if (event.getConfig().getSpec() == SPEC) {
+            pending = null;
+            config = null;
+        }
+    }
+
+    private static CommentedConfig edit() {
+        if (pending == null) {
+            CommentedConfig current = config.get("sleep");
+            pending = CommentedConfig.copy(current);
+        }
+        return pending;
+    }
+
+    public static void flush() {
+        if (pending == null) return;
+        config.set("sleep", pending);
+        SPEC.afterReload(); // Invalidate Forge's cached ConfigValues immediately.
+        pending = null;
+    }
+
+    public static int getSleepPercentage() {
+        return pending == null ? SLEEP_PERCENTAGE.get() : pending.getInt("sleepPercentage");
+    }
+
+    public static SkipMode getSkipMode() {
+        return pending == null ? SKIP_MODE.get() : pending.getEnum("skipMode", SkipMode.class);
+    }
+
+    public static int getAccelerateSpeed() {
+        return pending == null ? ACCELERATE_SPEED.get() : pending.getInt("accelerateSpeed");
+    }
+
     public static void setPercentage(int value) {
-        if (SLEEP_PERCENTAGE.get() != value) SLEEP_PERCENTAGE.set(value);
+        if (getSleepPercentage() != value) edit().set("sleepPercentage", value);
     }
 
     public static void setMode(SkipMode mode) {
-        if (SKIP_MODE.get() != mode) SKIP_MODE.set(mode);
+        if (getSkipMode() != mode) edit().set("skipMode", mode);
     }
 
     public static void setSpeed(int value) {
-        if (ACCELERATE_SPEED.get() != value) ACCELERATE_SPEED.set(value);
+        if (getAccelerateSpeed() != value) edit().set("accelerateSpeed", value);
     }
 }

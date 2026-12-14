@@ -24,7 +24,7 @@
 - **Mod ID**：`xiaozhiserversleep`（author 前缀 `xiaozhi` + 功能名 `serversleep`）
 - **显示名（displayName）**：`XiaoZhi ServerSleep`
 - **jar 文件名格式**：`<modid>-<mod版本>-<loader>-<游戏版本>.jar`
-  - 例：`xiaozhiserversleep-1.1.1-neoforge-1.21.1.jar`、`...-fabric-1.21.1.jar`、`...-forge-1.21.1.jar`
+  - 例：`xiaozhiserversleep-1.1.2-neoforge-1.21.1.jar`、`...-fabric-1.21.1.jar`、`...-forge-1.21.1.jar`
 - **配置文件**：NeoForge/Forge 用 `config/xiaozhiserversleep-server.toml`；Fabric 用 `config/xiaozhiserversleep-server.properties`
 - **指令**：`/sleep`（与 mod id 无关，保持简洁）
 
@@ -33,7 +33,7 @@
 - 各平台 `build.gradle`：`version = "${mod_version}-<loader>-${minecraft_version}"` + `base { archivesName = mod_id }`
 - 各平台 mod 元数据里的 `version` 用 `${version}` 占位符，构建时自动填充
 
-> **改版本号**：把各平台 `gradle.properties` 的 `mod_version` 改成新版本，jar 文件名和 mod 内 `version` 都会自动变（无需手动改多处）。例如 `mod_version=1.1.1` → 各平台产物自动为 `xiaozhiserversleep-1.1.1-<loader>-1.21.1.jar`。
+> **改版本号**：把各平台 `gradle.properties` 的 `mod_version` 改成新版本，jar 文件名和 mod 内 `version` 都会自动变（无需手动改多处）。例如 `mod_version=1.1.2` → 各平台产物自动为 `xiaozhiserversleep-1.1.2-<loader>-1.21.1.jar`。
 
 ---
 
@@ -51,25 +51,30 @@ xiaozhi server sleep/
 │  └─ neoforged-mirror.init.gradle  # maven.neoforged.net -> forgecdn 镜像重定向（init script）
 ├─ README.md                     # 面向玩家的使用说明
 ├─ DEVELOPMENT.md                # 本文档
+├─ common/src/main/java/com/xiaozhiserversleep/  # 六个构建共享，按目标版本分别编译
+│  ├─ command/SleepCommands.java
+│  ├─ config/SkipMode.java
+│  ├─ handler/ServerSleepManager.java
+│  └─ mixin/ServerLevelMixin.java
+├─ common/tests/                  # 独立测试，不进发布包
 └─ src/main/
    ├─ java/com/xiaozhiserversleep/
-   │  ├─ ServerSleepMod.java         # @Mod 入口：注册配置/命令事件
-   │  ├─ command/SleepCommands.java  # /sleep 指令（中文提示 + mode tab 补全）
-   │  ├─ config/SleepConfig.java     # ModConfigSpec；SkipMode + 持久化
-   │  ├─ config/SkipMode.java        # INSTANT / ACCELERATE 枚举
-   │  ├─ handler/ServerSleepManager.java  # 阈值判定 + 深睡计数 + 两种跳过逻辑
-   │  └─ mixin/ServerLevelMixin.java # Mixin：接管原版跳过
+   │  ├─ ServerSleepMod.java         # NeoForge 1.21.1 入口
+   │  └─ config/SleepConfig.java     # 配置与持久化
    └─ resources/
       ├─ META-INF/neoforge.mods.toml
       ├─ serversleep.mixins.json
       └─ pack.mcmeta
 ```
 
-> 上图是**根目录（NeoForge 版）**的结构。同级还有两个独立子项目，结构与它类似：
+同级还有五个构建目录：
 > - `fabric/`：Fabric 1.21.1 版（`fabric.mod.json` 入口、`serversleep.mixins.json`、简单 Properties 配置，Loom `1.11.8` + Gradle `8.14`）。
 > - `forge/`：Forge 1.21.1 版（`META-INF/mods.toml` 入口、`xiaozhiserversleep.mixins.json`、ForgeConfigSpec 配置，ForgeGradle `7.0.3` + Gradle `9.3.1`）。
 > - `forge1201/`：Forge **1.20.1** 版（同样的 `mods.toml` / `xiaozhiserversleep.mixins.json` / ForgeConfigSpec，ForgeGradle `6.0.54` + Gradle `8.14` + reobf；**额外带 `xiaozhiserversleep.refmap.json`**）。
-> 四个子项目各自有**独立 gradlew**；**核心逻辑类（`ServerSleepManager` / `ServerLevelMixin` / `SleepCommands` / `SkipMode`）完全相同**，仅入口类、配置类、mod 元数据、构建脚本不同。
+> - `fabric1201/`：复用 Fabric 的入口和配置，使用自己的元数据。
+> - `neoforge1201/`：复用 Forge 47 的入口、配置与 refmap，按 NeoForge 47.1.106 独立构建。
+
+每个 Gradle 项目直接包含 `common/src/main/java`。只共享源码，不跨版本复用字节码。26.4 和 GTNH 维持独立实现。
 
 ---
 
@@ -126,14 +131,14 @@ gradlew build
 gradlew --init-script gradle\neoforged-mirror.init.gradle build
 # Windows 一键：双击 build.cmd（已内置镜像参数）
 ```
-产物：`build/libs/xiaozhiserversleep-1.1.1-neoforge-1.21.1.jar`
+产物：`build/libs/xiaozhiserversleep-1.1.2-neoforge-1.21.1.jar`
 
 **Fabric（`fabric/`，Gradle 8.14 + Loom 1.11.8）**
 ```bash
 # 本机已验证可用的命令（用 .tools 里的发行版，绕开 wrapper 下载）
 cd fabric && ../.tools/gradle-8.14/gradle-8.14/bin/gradle build
 ```
-产物：`fabric/build/libs/xiaozhiserversleep-1.1.1-fabric-1.21.1.jar`
+产物：`fabric/build/libs/xiaozhiserversleep-1.1.2-fabric-1.21.1.jar`
 - 运行需安装 `fabric-loader` + `fabric-api`。
 
 **Forge（`forge/`，Gradle 9.3.1 + ForgeGradle 7.0.3）**
@@ -142,16 +147,16 @@ cd fabric && ../.tools/gradle-8.14/gradle-8.14/bin/gradle build
 cd forge && export PATH="$(cd ../.tools/jdk-25/jdk-25.0.4.1+1/bin && pwd):$PATH" && unset JAVA_HOME \
   && ../.tools/gradle-9.3.1/gradle-9.3.1/bin/gradle build
 ```
-产物：`forge/build/libs/xiaozhiserversleep-1.1.1-forge-1.21.1.jar`
+产物：`forge/build/libs/xiaozhiserversleep-1.1.2-forge-1.21.1.jar`
 - 运行需安装 `forge` + `minecraft`。
-- **构建前置**：ForgeGradle 7 的 mavenizer 工具要求 **Java 25**（游戏运行时是 Java 21）。本机若无 Java 25，请安装 JDK 25 并在 `gradle.properties` 的 `org.gradle.java.installations.paths` 指向它。
+- 构建工具需要 JDK 25。若未自动检测到，请将环境变量 `JAVA25_HOME` 指向 JDK 25 根目录。游戏运行时仍为 Java 21。
 - 首次构建要 mavenize Forge（下载 + 反编译），**约 7 分钟**，之后有缓存。
 
 **Forge 1.20.1（`forge1201/`，Gradle 8.14 + ForgeGradle 6.0.54）**
 ```bash
 cd forge1201 && ../.tools/gradle-8.14/gradle-8.14/bin/gradle build --no-daemon --console=plain
 ```
-产物：`forge1201/build/libs/xiaozhiserversleep-1.1.1-forge-1.20.1.jar`
+产物：`forge1201/build/libs/xiaozhiserversleep-1.1.2-forge-1.20.1.jar`
 - 编译用 **JDK 21** 跑 Gradle，但 `sourceCompatibility/targetCompatibility = 17`（1.20.1 运行时是 Java 17）；本机没有 JDK 17 也能构建。
 - **FG6 与 FG7 的三处硬差异**（移植时最容易踩）：
   1. **必须 reobf**：1.20.1 运行时是 SRG 成员名（类名仍是 mojmap）。FG6 的 `reobfJar` 会自动跑，jar 里 `ServerLevelMixin` 的注解字符串**仍是 named**，不会被改写。
@@ -167,69 +172,26 @@ cd forge1201 && ../.tools/gradle-8.14/gradle-8.14/bin/gradle build --no-daemon -
 ## 5. 功能实现架构（数据流）
 
 ```
-服务器每 tick（主世界）
-  └─ ServerLevel.tick(BooleanSupplier)
-       ├─ [Mixin @Redirect] sleepStatus.areEnoughSleeping(...)      -> 换成 mod 判定
-       ├─ [Mixin @Redirect] sleepStatus.areEnoughDeepSleeping(...)  -> 换成 mod 判定
-       │      → 两个条件都为 true 时，原版那段「setDayTime(下一 dawn) + wakeUpAllPlayers + resetWeatherCycle」
-       │        原样执行（含 EventHooks.onSleepFinished），mod 不再手写跳时间/唤醒
-       └─ [Mixin @Inject @At("TAIL")]
-            └─ if (dimension() == OVERWORLD) ServerSleepManager.tick(level)
-                  └─ 只负责 ACCELERATE 的小步推进：
-                       已有加速状态且未到最后一格 → setDayTime(now+speed)
-                       到最后一格 → 什么都不做，下一 tick 的 @Redirect 返回 true 交给原版收尾
-                       有人提前下床（深睡人数 < required）→ 取消加速
-（INSTANT 模式完全不用写时间/唤醒：@Redirect 直接放行原版代码）
+主世界 ServerLevel.tick(BooleanSupplier)
+  ├─ areEnoughSleeping：只替换比例参数，复用原版在床人数，不足时短路
+  ├─ areEnoughDeepSleeping：按 sleepersNeeded(配置比例) 阈值检查非观察者，达标即停
+  │    ├─ 瞬跳、关闭昼夜循环、到最后一步 → 放行原版唤醒、天气和睡眠事件
+  │    └─ 加速 → 记录本刻要追加的时间，不执行原版收尾
+  └─ TAIL：消费并清空本刻计划，首次达标预热一刻，未达标取消加速
 ```
 
-配置流程：
-
-```
-启动 → ModConfigEvent.Loading（mod 总线）捕获 ModConfig
-     → 指令修改 ConfigValue.set(x) → SleepConfig.save() → ILoadedConfig.save() 写盘
-```
+配置读写由各自的 `SleepConfig` 适配。Forge 47 和 NeoForge 47 的文件配置会自动保存；同一刻内的指令先修改 [sleep] 副本，查询立即可见，服务器刻末或停服时统一写回，避免监听器在多次写盘之间加载半成品。
 
 ---
 
 ## 6. 关键集成点详解
 
-### 6.1 `ServerLevelMixin`（`mixin/ServerLevelMixin.java`）
-```java
-@Unique
-private boolean serversleep$vanillaSkipAllowed() {
-    ServerLevel self = (ServerLevel)(Object)this;
-    return self.dimension() == Level.OVERWORLD && ServerSleepManager.vanillaShouldSkip(self);
-}
+### 6.1 共享的 `ServerLevelMixin`
 
-// 条件 1：床上睡着人数 -> mod 比例判定
-@Redirect(method = "tick(Ljava/util/function/BooleanSupplier;)V",
-    at = @At(value="INVOKE", target="Lnet/minecraft/server/players/SleepStatus;areEnoughSleeping(I)Z"))
-private boolean serversleep$enoughSleeping(SleepStatus s, int pct) { return serversleep$vanillaSkipAllowed(); }
-
-// 条件 2：深睡人数 -> 同样交给 mod（否则游戏规则比例会二次拦截）
-@Redirect(method = "tick(Ljava/util/function/BooleanSupplier;)V",
-    at = @At(value="INVOKE", target="Lnet/minecraft/server/players/SleepStatus;areEnoughDeepSleeping(ILjava/util/List;)Z"))
-private boolean serversleep$enoughDeepSleeping(SleepStatus s, int pct, List<ServerPlayer> players) {
-    return serversleep$vanillaSkipAllowed();
-}
-
-// announceSleepStatus 里的同一判定 -> 让 "skipping night" 标题按 mod 阈值显示
-@Redirect(method = "announceSleepStatus()V",
-    at = @At(value="INVOKE", target="Lnet/minecraft/server/players/SleepStatus;areEnoughSleeping(I)Z"))
-private boolean serversleep$announce(SleepStatus s, int pct) { return serversleep$vanillaSkipAllowed(); }
-
-// TAIL：只做 ACCELERATE 的小步推进
-@Inject(method = "tick(Ljava/util/function/BooleanSupplier;)V", at = @At("TAIL"))
-private void serversleep$onTick(BooleanSupplier hasTime, CallbackInfo ci) {
-    ServerLevel self = (ServerLevel)(Object)this;
-    if (self.dimension() == Level.OVERWORLD) ServerSleepManager.tick(self);
-}
-```
-要点：
-- 用 `method= "tick(Ljava/util/function/BooleanSupplier;)V"` 的**完整描述符**消除 `tick` 的重载歧义（`ServerLevel` 没有无参 `tick()`，但父类 `Level` 可能有 `tick()`）。
-- **必须同时替换两个条件**：只改 `areEnoughSleeping` 没用，`areEnoughDeepSleeping` 仍会用游戏规则比例二次拦截（真实玩家几乎不满足 100% 深睡），表现为「躺下不跳过」。
-- `vanillaShouldSkip` 按 `level.getGameTime()` 缓存同一 tick 的结果，三个 @Redirect 共用一次判定，避免重复扫描玩家列表。
-- 不再返回 `false` 短路原版——这是本版本的**核心设计**：跳时间、唤醒（`wakeUpAllPlayers` → `removeAllSleepers` + `stopSleepInBed(false,false)`）、清雨（`resetWeatherCycle`）全部复用原版，并与 `doDaylightCycle` / `doWeatherCycle` 游戏规则保持一致。
+- `@ModifyArg` 同时修改 `tick(Ljava/util/function/BooleanSupplier;)V`、`announceSleepStatus()V` 中的在床比例（`require = 2`）。另一处修改提示分母 `sleepersNeeded(I)I`。提示只读，不改变加速状态。
+- 第二个条件仍要用 `@Redirect` 接管深睡判断，避免原版比例再次拦截。其他维度保留原版参数和逻辑。
+- `@Unique` 字段按世界延迟创建管理器。管理器只存预热标记和待追加步长，不保存玩家、世界引用或跨刻的人数。TAIL 不再扫描玩家。
+- 瞬跳和加速的最后一步都放行原版：跳时间、唤醒（`wakeUpAllPlayers` → `removeAllSleepers` + `stopSleepInBed(false,false)`）、清雨（`resetWeatherCycle`）全部复用原版，并与 `doDaylightCycle` / `doWeatherCycle` 游戏规则保持一致。
 
 ### 6.2 `SleepStatus`（原版判定，只需理解，不改）
 ```java
@@ -240,15 +202,13 @@ public boolean update(List<ServerPlayer> players) {
     }
 }
 ```
-- `activePlayers` 是**当前维度**内非观察者玩家数（不是全服在线），所以我的 `ServerSleepManager` 也按 `level.players()` 过滤 `!isSpectator()` 来保持一致。
-- 比例来自**游戏规则** `GameRules.RULE_PLAYERS_SLEEPING_PERCENTAGE`（1.21.1 已不再是 server.properties 的一个字段）。
-- 注意：原版跳过需 `areEnoughSleeping`（`isSleeping`）**且** `areEnoughDeepSleeping`（`isSleepingLongEnough`）同时满足；因为深睡者 ⊆ 床上睡着者，所以我只判「深睡人数 ≥ 所需」即可等价（见 6.4）。
+- `activePlayers` 是当前维度内非观察者人数。分母直接使用 `SleepStatus.sleepersNeeded`；深睡计数也排除观察者。
+- 未安装本模组时，比例来自**游戏规则** `GameRules.RULE_PLAYERS_SLEEPING_PERCENTAGE`（1.21.1 已不再是 server.properties 的一个字段）。
+- 原版先检查在床人数，再检查深睡人数。两处阈值均使用配置比例。
 
-### 6.3 时间（`ServerSleepManager.nextMorning`）
-```java
-long target = ((dayTime / 24000L) + 1) * 24000L;  // 下一个 24000 的倍数 = 下一个黎明
-```
-- `getDayTime()` 是完整 dayTime（含天数），`% 24000` 才是当天的时刻。床只能在夜晚睡，所以目标就是下一个黎明。
+### 6.3 时间（`ServerSleepManager.atLastStep`）
+
+以 `Math.floorMod(dayTime, 24000L)` 计算当天时刻。判定时决定是否交给原版，TAIL 再检查一次，避免自然走时导致跨过黎明。
 
 ### 6.4 深睡判定（匹配原版，重要）
 原版的「跳过夜晚」不是一到床上就立刻触发，而是等玩家**真正睡着（闭眼）**后才触发。对应方法是：
@@ -277,7 +237,7 @@ public boolean isSleepingLongEnough() { return this.isSleeping() && this.sleepCo
 | mod 元数据 | `neoforge.mods.toml` | `fabric.mod.json` | `META-INF/mods.toml` |
 | 客户端适配 | `displayTest=IGNORE_ALL_VERSION`（服务端友好） | `"environment":"server"` | `displayTest=IGNORE_ALL_VERSION` |
 
-核心逻辑文件在三个项目里同名同内容，改功能时**只需改核心类 + 三个入口/配置类**即可同步三平台。
+以上是 1.21.1 的平台差异。修改共享类后要验证两版各三个构建，并核查 Forge 47 的手写 refmap。
 
 ### 6.6 Forge 1.20.1 的额外差异（`forge1201/`）
 
@@ -293,7 +253,7 @@ public boolean isSleepingLongEnough() { return this.isSleeping() && this.sleepCo
 
    现象是**静默失效**：服务器照常启动、日志里一个 mixin 字都没有、mod 配置也正常生成，只是睡觉逻辑完全没接管。我一开始只写了 `mods.toml` 的 `[[mixins]]`，jar 能装能跑，实际一点作用都没有。
    验证方法（负向对照，比「看没报错」可靠得多）：把 refmap 里 `tick` 的 SRG 名临时改成 `m_999999_` 再打一个包塞进 `mods/`——**必须**崩在
-   `Critical injection failure: @Redirect annotation on serversleep$enoughSleeping could not find any targets matching 'Lnet/minecraft/server/level/ServerLevel;m_999999_(...)...' ... Using refmap xiaozhiserversleep.refmap.json`。
+   `Critical injection failure: @ModifyArg annotation on serversleep$enoughSleeping could not find any targets matching 'Lnet/minecraft/server/level/ServerLevel;m_999999_(...)...' ... Using refmap xiaozhiserversleep.refmap.json`。
    只有崩了，才说明「配置被发现 + refmap 被用上」；不崩就是没应用。
 
    补充证据：把 Forge 1.20.1 服务端 `libraries/` 下所有 jar 掏出来 grep，除 `mixin-0.8.5.jar` 外没有任何类出现 `MixinConfigs` / `mixins` 字样——`mods.toml` 的 `[[mixins]]` 从来不是 Forge 的能力（那是 NeoForge 的）。
@@ -306,6 +266,7 @@ public boolean isSleepingLongEnough() { return this.isSleeping() && this.sleepCo
 | `ServerLevel#announceSleepStatus()V` | `m_143315_` |
 | `ServerLevel#setDayTime(J)V` | `m_8615_` |
 | `SleepStatus#areEnoughSleeping(I)Z` | `m_144002_` |
+| `SleepStatus#sleepersNeeded(I)I` | `m_144010_` |
 | `SleepStatus#areEnoughDeepSleeping(ILjava/util/List;)Z` | `m_144004_` |
 | `SleepStatus#removeAllSleepers()V` | `m_144001_` |
 | `Player#isSleepingLongEnough()Z` | `m_36317_` |
@@ -344,14 +305,14 @@ public boolean isSleepingLongEnough() { return this.isSleeping() && this.sleepCo
 
 6. **不要「短路」原版跳过块，要「替换它的判定」**：原版 `tick` 里那段做三件事——`setDayTime(下一个 dawn)` + `wakeUpAllPlayers()`（内含 `sleepStatus.removeAllSleepers()`）+ `resetWeatherCycle()`。
    - 早期版本把 `areEnoughSleeping` `@Redirect` 成 `false` 来接管，结果这三件事都得自己重写：`wakeAll()` 手写、**清雨丢失**、`EventHooks.onSleepFinished` 不触发（Phantom/其他 mod 的睡觉钩子全哑）；而且只有 `isSleeping` 条件被短路，`areEnoughDeepSleeping` 仍会按游戏规则（默认 100%）二次拦截 → 「躺下不跳过」。
-   - 现在改为两个判定都 @Redirect 到 mod 自己的比例判定，**放行原版那段代码**：清雨、唤醒、`onSleepFinished`、`doDaylightCycle=false` 时不跳时间，全部免费获得。
+   - 在床条件替换比例，深睡条件按同一比例判断，最后交给原版执行清雨、唤醒和睡眠事件。
    - `wakeUpAllPlayers` 会 `removeAllSleepers()`，所以 mod 不需要、也不应该再手动 `stopSleepInBed`（重复唤醒会和原版抢状态）。
 
-7. **`announceSleepStatus` 里也调用 `areEnoughSleeping`**（决定显示 `sleep.skipping_night` 还是 `sleep.players_sleeping`）。额外对它做一次同名 `@Redirect`，才能让「正在跳过夜晚」的标题按 mod 阈值出现，否则会出现「时间已经跳了、标题还写着 N 名玩家在睡觉」的不一致。
+7. **提示与判定使用同一比例**：在床人数决定显示哪条提示，深睡人数决定何时真正跳夜。
 
 8. **唤醒玩家用 `ServerPlayer.stopSleepInBed(false, false)`**（与原版 `wakeUpAllPlayers` 一致），会比 `stopSleeping()` 更完整地离开床。
 
-9. **计数的“总人数”是当前维度而非全局**：`SleepStatus.update(players)` 里的 `activePlayers` 是该维度内非观察者。我的 `ServerSleepManager` 用 `level.players()` + `!p.isSpectator()` 保持一致（只统计主世界）。
+9. **总人数是当前维度而非全局**：使用 `SleepStatus` 的非观察者统计。
 
 10. **加速语义**：`setDayTime(now + speed)` 在 TAIL，而 vanilla `tickTime()` 每 tick 还 +1，所以实际约 `speed+1` 倍。把 `speed` 理解为“每 tick 追加的时间刻度”更准确，而不是严格“加速 X 倍”。
 
@@ -361,7 +322,7 @@ public boolean isSleepingLongEnough() { return this.isSleeping() && this.sleepCo
 
 13. **权限**：`src.hasPermission(3)` = OP 等级 3。
 
-14. **只在主世界处理**：mixin TAIL 里 `if (self.dimension() == Level.OVERWORLD)`，否则 nether/end 的 tick 也会跑我这段逻辑（该维度没玩家能睡 2.1.1，实际不会触发，但保险起见还是限定）。
+14. **只在主世界处理**：非主世界沿用原版阈值和深睡判定，不创建管理器。
 
 > **补充（指令 API）**：`SuggestionsBuilder.suggest(String, Message)` 的第二个参数是 **`Message`**，不能直接传 `String`（会报 `String 无法转换为 Message`）。要用 `builder.suggest("instant", Component.literal("原版：直接跳到早晨"))`（`Component` 实现了 `com.mojang.brigadier.Message`）。本 mod 的 `/sleep mode` 用 `.suggests(...)` 实现 tab 补全。
 
@@ -376,7 +337,7 @@ public boolean isSleepingLongEnough() { return this.isSleeping() && this.sleepCo
     - `run/eula.txt` 内 `eula=true`（否则拒绝启动）；
     - 无头加 `programArgument '--nogui'`；
     - 世界生成于 `run/world`，服务端配置生成于 `run/config/xiaozhiserversleep-server.toml`。
-    - 验证点：Mod List 出现 `XiaoZhi ServerSleep 1.1.1 (xiaozhiserversleep)`，日志出现 `Done (...)!`，且无 “Mixin apply failed / InvalidInjectionException”。
+    - 验证点：Mod List 出现 `XiaoZhi ServerSleep 1.1.2 (xiaozhiserversleep)`，日志出现 `Done (...)!`，且无 “Mixin apply failed / InvalidInjectionException”。
 
 ### 7.3 代码 / 工程类
 
@@ -390,9 +351,9 @@ public boolean isSleepingLongEnough() { return this.isSleeping() && this.sleepCo
 
 21. **Loom 版本和 Gradle 强绑定**：Fabric Loom `1.11.8` 要求 **Gradle ≥8.14**，而 Neoforge（MDG）用 8.12。所以**每个平台用各自的 Gradle**（Fabric 8.14 / Forge 9.3.1 / NeoForge 8.12），别共用同一个 wrapper。各平台目录放了独立 `gradlew`，`distributionUrl` 指向腾讯镜像。
 
-22. **ForgeGradle 7 的构建工具要求 Java 25**：Forge 1.21.1 的官方 MDK 用 FG `[7.0.3,8)`，其内部 `mavenizer` 需要 **Java 25**（但游戏运行时是 Java 21）。本机若只有 Java 21，会报 `Cannot find a Java installation matching: {languageVersion=25,...}`。需要装 JDK 25，并在 `gradle.properties` 设 `org.gradle.java.installations.paths` 指向它，且 `org.gradle.java.installations.auto-download=false`。
+22. **ForgeGradle 7 工具链**：Gradle 读取 `JAVA25_HOME`，避免把含中文的本机绝对路径写入 properties 导致乱码。
 
-23. **别让 Gradle 的 foojay 工具链自动下载 JDK**：默认 foojay 探测找不到本机 JDK 时，会去 **github.com 下载 JDK**（本环境被墙、超时）。解决：禁用自动下载 + 用 `installations.paths` 指明本机 JDK（for 各平台）。Forge 甚至可以不用 `java.toolchain`，改 `sourceCompatibility/targetCompatibility=21` 直接用运行 JDK（但 FG7 内部仍要 Java 25 跑 mavenizer，所以 Forge 还是得装 25）。
+23. **JDK 自动下载**：Forge 工程禁用自动下载。用 JDK 21 启动 Gradle，另用 `JAVA25_HOME` 提供 Mavenizer 工具链。
 
 24. **Fabric 用 `loom.officialMojangMappings()` 复用 mojmap 代码**：Fabric 默认用 Yarn 映射，类名方法名与 NeoForge(mojmap) 不同。改用 `mappings loom.officialMojangMappings()` 后，核心代码可与 NeoForge 完全复用；Loom 会自动生成 **mixin refmap**（mojmap→intermediary），Fabric 运行时用 intermediary，所以 **Fabric 的 mixin 必须带 refmap**（NeoForge/Forge 运行时是 mojmap，不需要 refmap）。
 
@@ -414,7 +375,14 @@ public boolean isSleepingLongEnough() { return this.isSleeping() && this.sleepCo
 
 ## 8. 如何验证「mod 能吃」而不崩
 
-我用过的最快验证链：
+在仓库根目录用 JDK 17 或更高版本运行独立测试（Windows；Linux/macOS 将 sourcepath 的分号换成冒号）：
+
+```shell
+javac --release 17 -encoding UTF-8 -d build/sleep-tests -sourcepath "common/tests;common/src/main/java" common/tests/SleepRegression.java
+java -ea -cp build/sleep-tests SleepRegression
+```
+
+测试用替身验证管理器的阈值、提前退出、加速与黎明边界。它不启动 Minecraft，也不验证 Mixin 映射；各加载器还需独立构建并验证：
 1. `gradlew --init-script gradle\neoforged-mirror.init.gradle build` → 编译/打包成功。
 2. 用 `javap` 核对 Mixin target 签名（`ServerLevel.tick(BooleanSupplier)`、`SleepStatus.areEnoughSleeping(int)`）。
 3. `gradlew runServer` 冒烟：Mod List 出现 `XiaoZhi ServerSleep`、日志 `Done (...)!`、无 mixin 报错、`run/config/xiaozhiserversleep-server.toml` 生成。

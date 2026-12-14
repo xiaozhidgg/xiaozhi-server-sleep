@@ -7,7 +7,7 @@ version = "${mod_version}-fabric-${minecraft_version}"
 base { archivesName = mod_id }
 
 // Reuse the Fabric implementation, but compile and remap it against 1.20.1.
-sourceSets.main.java.srcDirs = ['../fabric/src/main/java']
+sourceSets.main.java.srcDirs = ['../fabric/src/main/java', '../common/src/main/java']
 repositories { mavenCentral() }
 
 dependencies {

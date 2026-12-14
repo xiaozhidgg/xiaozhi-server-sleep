@@ -4,6 +4,8 @@ plugins {
 }
 
 group = 'com.xiaozhiserversleep'
+
+sourceSets.main.java.srcDir 'common/src/main/java'
 // 规范命名：<modid>-<mod版本>-neoforge-<游戏版本>.jar  ->  xiaozhiserversleep-1.0.0-neoforge-1.21.1.jar
 version = "${mod_version}-neoforge-${minecraft_version}"
 

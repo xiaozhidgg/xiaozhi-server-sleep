@@ -47,6 +47,10 @@ public final class SleepConfig {
 
     private SleepConfig() {}
 
+    public static int getSleepPercentage() { return SLEEP_PERCENTAGE.get(); }
+    public static SkipMode getSkipMode() { return SKIP_MODE.get(); }
+    public static int getAccelerateSpeed() { return ACCELERATE_SPEED.get(); }
+
     /** Persist the current in-memory config values. */
     public static void save() {
         if (modConfig != null) {

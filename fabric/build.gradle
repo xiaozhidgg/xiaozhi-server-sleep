@@ -6,6 +6,8 @@ plugins {
 version = "${mod_version}-fabric-${minecraft_version}"
 group = 'com.xiaozhiserversleep'
 
+sourceSets.main.java.srcDir '../common/src/main/java'
+
 base {
     archivesName = mod_id
 }
